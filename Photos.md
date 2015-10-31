@@ -1,10 +1,12 @@
-###导读
 对于 Photos 框架的介绍，推荐观看[ objccn.io 的文章](http://objccn.io/issue-21-4/)。写得真好，我写得的文章水准还差得老远啊。
 
 ###获取资源
 照片库中有两种资源可供获取：`PHAsset`和`PHCollection`，前者代表图像或视频对象，后者是前者的集合或自身类型的集合。`PHCollection`是个基类，有`PHAssetCollection`和`PHCollectionList`两个子类，分别代表 Photos 里的相册和文件夹。以往使用 Photos 时，并没有注意到可以建立文件夹，似乎是从 Photos 框架才支持这个功能，而`PHCollectionList`里可嵌套`PHAssetCollection`和自身类型，还支持多重嵌套。获取`PHAsset`以及`PHAssetCollection`的过程类似于 Core Data，如下所示，只能通过类方法来返回`PHFetchResult`，遍历返回的结果来获取需要的资源。
-![PHAsset Fetch Method](http://upload-images.jianshu.io/upload_images/37334-61f834f2730395b5.png?imageMogr2/auto-orient/strip|imageView2/2/w/1240)
-![PHAssetCollection Fetch Method](http://upload-images.jianshu.io/upload_images/37334-ccdd062b85a133fe.png?imageMogr2/auto-orient/strip|imageView2/2/w/1240)
+
+![PHAsset Fetch Method](https://github.com/seedante/iOS-Note/blob/master/Photos/PHAsset%20Fetch%20Method.png)
+
+![PHAssetCollection Fetch Method](https://github.com/seedante/iOS-Note/blob/master/Photos/PHAssetCollection%20Fetch%20Method.png)
+
 注意，`PHAsset`、`PHAssetCollection`和`PHCollectionList` 都是轻量级的不可变对象，使用这些类时并没有将其代表的图像或视频或是集合载入内存中，要使用其代表的图像或视频，需要通过`PHImageManager`类来请求。
 
 ###请求图像(这里有巨坑）
