@@ -5,11 +5,15 @@
 
 # 数据类型
 
-陈旧的 Core Data 文档终于在 iOS 9 正式发布的当天更新了，文档更新历史上写着此次更新重写了文档，是关于当前 API 实践的重大更新。然而本文的部分被误删了是吧，就剩下下面一段话了。原本关于这部分的内容就我一直很困惑，如今倒好文档也给删了......
+陈旧的 Core Data 文档终于在 iOS 9 正式发布的当天更新了，文档更新历史上写着此次更新重写了文档，是关于当前 API 实践的重大更新。然而数据类型的部分大概不怎么想写了，就几段话，而非标准数据类型就剩下下面一段话了，原本关于这部分的内容就我一直很困惑，如今倒好文档也给删了。
+
+![数据类型一笔带过](https://github.com/seedante/iOS-Note/blob/master/CoreData/Core%20Data%20New%20Guide.png)
 
 之前 google 的缓存还可以看以前的文档，后来缓存也更新了，还好我将旧的缓存备份了一份。
 
 ### Core Data 支持的数据类型
+![Data Type](https://github.com/seedante/iOS-Note/blob/master/CoreData/data%20type%20supported%20by%20Core%20Data.png)
+
 Core Data 支持的标准数据类型包括：
 
 1. 不同类型的数字，包括16、32、64位的 Int，两种浮点数，Decimal，布尔值，这些数据都会被封装成 NSNumber，在生成子类的时候可以选择是否使用原始的数据类型；
@@ -23,10 +27,15 @@ Core Data 支持的标准数据类型包括：
 #### Transformable Attribute
 使用这种属性时工作量很小，适合遵守 NSCoding 协议的类型，在你生成的 NSManagedObject 子类中将该属性类型更改为你需要的类型即可，剩下的工作由 Core Data 替我们完成。缺点是这种属性的内部存储由于是使用属性列表 property list 这种格式，所以比较浪费空间，在性能上也不太好。如果你对性能和空间没有很特别的要求，使用这种就可以了。
 
+![Transformable Attribute](https://github.com/seedante/iOS-Note/blob/master/CoreData/Transformable%20Attribute.png)
+
 如果你想更加高效地存储，你可以提供自定义的 value transformer 来实现数据的转化。（我是不会这个的）
 
 #### Transient Attribute
 类似 Swift 里的计算属性，需要根据其他属性来生成。Core Data 在 fetch 时并不会处理这种属性，不会存储这种属性，也不会跟踪这种属性的变化。总之就是对这种属性不管不问，完全由开发者自己负责；不过，处理这种属性的全过程都可以自定义，应对各种需求。
+
+![](https://github.com/seedante/iOS-Note/blob/master/CoreData/Backup%20Attribute.png)
+![](https://github.com/seedante/iOS-Note/blob/master/CoreData/Transient%20Attribute.png)
 
 Core Data 对这种属性完全是放任自流的，使用时需要额外的工作：需要我们实现属性的存取方法 accessor methods。
 比如，处理 UIImage 对象时，需要先使用一个备份属性使用 Core Data 支持的类型，然后 transient attribute 利用前者生成我们需要的 UIImage 对象。
@@ -108,6 +117,8 @@ Core Data 对这种属性完全是放任自流的，使用时需要额外的工�
 在上一节中，使用了 NSData 来存储图像的二进制数据，这里也可以不用 transient attribute 这种方式，直接用 NSData 存储。如果直接使用二进制来存储数据，那么有几个问题需要考虑。
 
 首先是内存占用，图像一般比其他数据大得多。下面是 Core Data 支持的 persistent store 类型，面对会占用大量内存的数据，使用 SQLite store 是最佳选择。
+
+![](https://github.com/seedante/iOS-Note/blob/master/CoreData/Persistent%20Store%20Type.png)
 
 其次，选择更合理的访问策略。与其将 BLOBs 对象直接作为属性，不如将其用`NSManagedObject`子类封装并将两者使用关系(relationship)联系起来。因为访问关系默认是 faults 状态，只有访问属性时才会填充数据，这样可以最大限度地降低内存占用。
 另外，对于这种 BLOBs，可以选择在文件系统中存储，而在 Core Data 里只需要维持该资源的 URL，在需要的时候才获取该资源。
