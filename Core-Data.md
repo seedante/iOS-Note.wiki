@@ -1,7 +1,18 @@
 官方文档为第一手参考资料：[Core Data Guide](https://developer.apple.com/library/ios/documentation/Cocoa/Conceptual/CoreData/index.html#//apple_ref/doc/uid/TP40001075-CH2-SW1)
 
+Objc.io 出品的 Core Data 专题也是很不错的：[Core Data](http://objccn.io/issue-4/)
+
 # Core Data Stack
-待填......
+
+官方文档里的基本结构:
+
+![CoreDataStack](https://github.com/seedante/iOS-Note/blob/master/CoreData/Core%20Data%20Stack.jpg)
+
+Objc.io 出品的多线程架构 Stack：
+
+![Stack-Compelx](https://github.com/seedante/iOS-Note/blob/master/CoreData/stack-complex-by-Objc.io.png)
+
+Xcode 提供的模板一般都无法满足解耦的需求，一般情况下单个 Coordinator + 单个 Persistent Store + 多个 NSManagedObjectContext 就能满足绝大部分需求了，这时候最好能提供创建主线程和后台线程的 context 的接口，BigNerdRanch 封装了一个：[CoreDataStack](https://github.com/bignerdranch/CoreDataStack)。
 
 # 数据类型
 
@@ -123,7 +134,7 @@ Core Data 对这种属性完全是放任自流的，使用时需要额外的工�
 其次，选择更合理的访问策略。与其将 BLOBs 对象直接作为属性，不如将其用`NSManagedObject`子类封装并将两者使用关系(relationship)联系起来。因为访问关系默认是 faults 状态，只有访问属性时才会填充数据，这样可以最大限度地降低内存占用。
 另外，对于这种 BLOBs，可以选择在文件系统中存储，而在 Core Data 里只需要维持该资源的 URL，在需要的时候才获取该资源。
 
-### 总结
+### 数据类型总结
 对于不支持的类型，基本策略是将其转化为支持的类型。大部分对象类型都遵守 NSCoding 协议，可以使用 Transformable Attribute，这是最简单的方法，可能会有一些性能上的问题，需要优化的话就使用 Transient Attribute。
 
 不支持 NSCoding 协议的类型，比如 CGRect，CGSize 这些结构体，可以转化为遵守 NSCoding 协议的 NSValue 对象，这样可以使用 Transformable Attribute 来保存了。又或者将类型的成员数据拆分，比如 CGSize 有 width 和 height 两个都是 CGFloat 成员变量，可以将两个成员变量转换为 float 类型，这样就可以添加一个 transient attribute 在 fetch 后获取对应的 CGSize 数据了，这个手法和 Swift 里的计算属性相似。
