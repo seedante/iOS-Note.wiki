@@ -143,6 +143,7 @@ Core Data 对这种属性完全是放任自流的，使用时需要额外的工�
 
 # Fetch 请求
 关于这个话题，Objc.io 专题里有一期写得很深入：[Fetch 请求](http://objccn.io/issue-4-6/)。
+待填......
 
 # Relationship 关系
 
