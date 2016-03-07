@@ -132,7 +132,7 @@ UIKit 在转场开始前生成遵守转场环境协议`<UIViewControllerContextT
 <a name="Chapter2.2"/>
 <h3 id="Chapter2.2">动画控制器实现</h3>
 
-三种转场方式都有一对可逆的转场，你可以为了每一种操作实现单独的动画控制器，也可以实现通用的动画控制器。这里示范一个三种转场方式通用的 Slide 动画控制器，不必修改就可以直接在工程中使用。效果示意图：
+三种转场方式都有一对可逆的转场，你可以为了每一种操作实现单独的动画控制器，也可以实现通用的动画控制器。处于篇幅的考虑，示范一个比较简单的转场动画效果：Slide left and right，而且该动画控制器在三种转场方式中是通用的，不必修改就可以直接在工程中使用。效果示意图：
 
 ![SlideAnimation](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/SlideAnimation.gif?raw=true)
 
