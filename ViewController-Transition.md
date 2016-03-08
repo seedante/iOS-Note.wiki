@@ -63,9 +63,9 @@ iOS 7 以协议的方式开放了自定义转场的 API，协议的好处是不�
 
 自定义转场的第一步便是提供转场代理，告诉系统使用我们提供的代理而不是系统的默认代理来执行转场。有如下三种转场代理，对应上面三种类型的转场：
 
-	<UINavigationControllerDelegate> //UINavigationController 的 delegate 属性遵守该协议
-	<UITabBarControllerDelegate> //UITabBarController 的 delegate 属性该协议
-	<UIViewControllerTransitioningDelegate> //UIViewController 的 transitioningDelegate 属性遵守该协议
+    <UINavigationControllerDelegate> //UINavigationController 的 delegate 属性遵守该协议
+    <UITabBarControllerDelegate> //UITabBarController 的 delegate 属性该协议
+    <UIViewControllerTransitioningDelegate> //UIViewController 的 transitioningDelegate 属性遵守该协议
 	
 这里除了[`<UIViewControllerTransitioningDelegate>`](https://developer.apple.com/library/ios/documentation/UIKit/Reference/UIViewControllerTransitioningDelegate_protocol/index.html#//apple_ref/doc/uid/TP40013060)是 iOS 7 新增的协议，其他两种在 iOS 2 里就存在了，在 iOS 7 时扩充了这两种协议来支持自定义转场。
 
@@ -101,23 +101,23 @@ iOS 7 以协议的方式开放了自定义转场的 API，协议的好处是不�
 
 动画控制器负责添加视图以及执行动画，遵守`UIViewControllerAnimatedTransitioning`协议，该协议要求实现以下方法：
 
-	//执行动画的地方，最核心的方法
-	(Required)func animateTransition(_ transitionContext: UIViewControllerContextTransitioning)
-	//返回动画时间，"return 0.5" 已足够，非常简单，出于篇幅考虑不贴出这个方法的代码实现。
-	(Required)func transitionDuration(_ transitionContext: UIViewControllerContextTransitioning?) -> NSTimeInterval
-	//如果实现了，会在转场动画结束后调用，可以执行一些收尾工作
-	(Optional)func animationEnded(_ transitionCompleted: Bool)
+    //执行动画的地方，最核心的方法
+    (Required)func animateTransition(_ transitionContext: UIViewControllerContextTransitioning)
+    //返回动画时间，"return 0.5" 已足够，非常简单，出于篇幅考虑不贴出这个方法的代码实现。
+    (Required)func transitionDuration(_ transitionContext: UIViewControllerContextTransitioning?) -> NSTimeInterval
+    //如果实现了，会在转场动画结束后调用，可以执行一些收尾工作
+    (Optional)func animationEnded(_ transitionCompleted: Bool)
 	
 最重要的是第一个方法，该方法接受一个遵守`<UIViewControllerContextTransitioning>`协议的转场环境对象，上一节的 API 解释里提到这个协议，它提供了转场所需要的重要数据：参与转场的视图控制器和转场过程的状态信息。
 
 UIKit 在转场开始前生成遵守转场环境协议`<UIViewControllerContextTransitioning>`的对象 transitionContext，它有以下几个方法来提供动画控制器需要的信息：
 	
-	//返回容器视图，转场动画发生的地方
-	func containerView() -> UIView?
-	//获取参与转场的视图控制器，有 UITransitionContextFromViewControllerKey 和 UITransitionContextToViewControllerKey 两个 Key 
-	func viewControllerForKey(_ key: String) -> UIViewController?
-	//iOS 8新增 API 用于方便获取参与参与转场的视图，有 UITransitionContextFromViewKey 和 UITransitionContextToViewKey 两个 Key。
-	func viewForKey(_ key: String) -> UIView? AVAILABLE_IOS(8_0)
+    //返回容器视图，转场动画发生的地方
+    func containerView() -> UIView?
+    //获取参与转场的视图控制器，有 UITransitionContextFromViewControllerKey 和 UITransitionContextToViewControllerKey 两个 Key 
+    func viewControllerForKey(_ key: String) -> UIViewController?
+    //iOS 8新增 API 用于方便获取参与参与转场的视图，有 UITransitionContextFromViewKey 和 UITransitionContextToViewKey 两个 Key。
+    func viewForKey(_ key: String) -> UIView? AVAILABLE_IOS(8_0)
 	
 通过`viewForKey:`获取的视图是`viewControllerForKey:`返回的控制器的根视图，或者 nil。`viewForKey:`方法返回 nil 只有一种情况： UIModalPresentationCustom 模式下的 Modal 转场 ，通过此方法获取 presentingView 时得到的将是 nil，在后面的 Modal 转场里会详细解释。
 
@@ -132,7 +132,7 @@ UIKit 在转场开始前生成遵守转场环境协议`<UIViewControllerContextT
 <a name="Chapter2.2"/>
 <h3 id="Chapter2.2">动画控制器实现</h3>
 
-三种转场方式都有一对可逆的转场，你可以为了每一种操作实现单独的动画控制器，也可以实现通用的动画控制器。处于篇幅的考虑，示范一个比较简单的转场动画效果：Slide left and right，而且该动画控制器在三种转场方式中是通用的，不必修改就可以直接在工程中使用。效果示意图：
+三种转场方式都有一对可逆的转场，你可以为了每一种操作实现单独的动画控制器，也可以实现通用的动画控制器。处于篇幅的考虑，示范一个比较简单的转场动画效果：Slide left and right，而且该 Slide 动画控制器在三种转场方式中是通用的，不必修改就可以直接在工程中使用。效果示意图：
 
 ![SlideAnimation](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/SlideAnimation.gif?raw=true)
 
@@ -140,60 +140,60 @@ UIKit 在转场开始前生成遵守转场环境协议`<UIViewControllerContextT
 
 尽管对动画控制器来说，转场方式并不重要，可以对 fromView 和 toView 进行任何动画。但上面的动画和 Modal 转场风格上有点不配，动画的方向不对；在转场中操作是可逆的，返回操作时的动画应该也是逆向的。对此，Slide 动画控制器需要针对转场的操作类型对动画的方向进行调整。Swift 中 enum 的关联值可以视作有限数据类型的集合体，在这种场景下极其合适。设定操作类型：
 
-	enum SDETransitionType{
-		//UINavigationControllerOperation 是 UIKit 中定义的标记操作类型的枚举常量，有.None, .Push, .Pop 三种值
-    	case NavigationTransition(UINavigationControllerOperation) 
-    	case TabTransition(TabOperationDirection)
-    	case ModalTransition(ModalOperation)
-	}
+    enum SDETransitionType{
+        //UINavigationControllerOperation 是 UIKit 中定义的标记操作类型的枚举常量，有.None, .Push, .Pop 三种值
+        case NavigationTransition(UINavigationControllerOperation) 
+        case TabTransition(TabOperationDirection)
+        case ModalTransition(ModalOperation)
+    }
 	
-	enum TabOperationDirection{
-    	case Left, Right
-	}
+    enum TabOperationDirection{
+        case Left, Right
+    }
 	
-	enum ModalOperation{
-    	case Presentation, Dismissal
-	}
+    enum ModalOperation{
+        case Presentation, Dismissal
+    }
 使用示例：在 TabBarController 中切换到左边的页面。
 
-	let transitionType = SDETransitionType.TabTransition(.Left)
+    let transitionType = SDETransitionType.TabTransition(.Left)
 
 Slide 动画控制器的核心代码：
 
-	class SlideAnimationController: NSObject, UIViewControllerAnimatedTransitioning {
-    	private var transitionType: SDETransitionType
+    class SlideAnimationController: NSObject, UIViewControllerAnimatedTransitioning {
+        private var transitionType: SDETransitionType
 
-    	init(type: SDETransitionTye) {
-        	transitionType = type
-        	super.init()
-    	}
+        init(type: SDETransitionTye) {
+            transitionType = type
+            super.init()
+        }
 
-		...
+        ...
 		
-    	func animateTransition(transitionContext: UIViewControllerContextTransitioning) {
-			...
-			//1
-       		containerView.addSubview(toView)
+        func animateTransition(transitionContext: UIViewControllerContextTransitioning) {
+            ...
+	         //1
+            containerView.addSubview(toView)
        		
-       		//计算相应的位移 transform，NavigationVC 和 TabBarVC 在水平方向进行动画，Modal 转场在竖直方向进行动画
-        	var toViewTransform = ...
-        	var fromViewTransform = ...
+            //计算相应的位移 transform，NavigationVC 和 TabBarVC 在水平方向进行动画，Modal 转场在竖直方向进行动画
+            var toViewTransform = ...
+            var fromViewTransform = ...
         	
-        	toView.transform = toViewTransform
-        	let duration = transitionDuration(transitionContext)
-        	UIView.animateWithDuration(duration, animations: {
-            	fromView.transform = fromViewTransform
-            	toView.transform = CGAffineTransformIdentity
-          	}, completion: { finished in
-          		//考虑到转场中途可能取消的情况，转场结束后，恢复视图状态
-               	fromView.transform = CGAffineTransformIdentity
+            toView.transform = toViewTransform
+            let duration = transitionDuration(transitionContext)
+            UIView.animateWithDuration(duration, animations: {
+                fromView.transform = fromViewTransform
                 toView.transform = CGAffineTransformIdentity
-                //2
-                let isCancelled = transitionContext.transitionWasCancelled()
-                transitionContext.completeTransition(!isCancelled)
-        	})
-    	}
-	}
+                }, completion: { finished in
+          	    //考虑到转场中途可能取消的情况，转场结束后，恢复视图状态
+               	    fromView.transform = CGAffineTransformIdentity
+                    toView.transform = CGAffineTransformIdentity
+                    //2
+                    let isCancelled = transitionContext.transitionWasCancelled()
+                    transitionContext.completeTransition(!isCancelled)
+            })
+        }
+    }
 
    
 注意上面的代码有2处标记，是动画控制器必须完成的：
@@ -246,50 +246,50 @@ Modal 转场开放自定义功能后最令人感兴趣的是定制 presentedView
 
 由于需要保持 presentingView 可见，这里的 Modal 转场应该采用 UIModalPresentationCustom 模式，此时 presentedVC 的`modalPresentationStyle`属性值应设置为`.Custom`。而且与容器 VC 的转场的代理由容器 VC 自身的代理提供不同，Modal 转场的代理由 presentedVC 提供。动画控制器的核心代码：
 
-	Class OverlayAnimationController: NSobject, UIViewControllerAnimatedTransitioning{
-		...	
-    	func animateTransition(transitionContext: UIViewControllerContextTransitioning) {
-    		...
-    		//不像容器 VC 转场里需要额外的变量来标记操作类型，UIViewController 自身就有方法跟踪 Modal 状态
-    		//处理 Presentation 转场
-        	if toVC.isBeingPresented(){
-        	    //计算 presentedView 和 dimmingView 的初始位置和尺寸
-            	let toViewWidth = containerView.frame.width * 2 / 3, toViewHeight = containerView.frame.height * 2 / 3
+    class OverlayAnimationController: NSobject, UIViewControllerAnimatedTransitioning{
+        ...	
+        func animateTransition(transitionContext: UIViewControllerContextTransitioning) {            
+            ...
+            //不像容器 VC 转场里需要额外的变量来标记操作类型，UIViewController 自身就有方法跟踪 Modal 状态
+            //处理 Presentation 转场
+            if toVC.isBeingPresented(){
+                //计算 presentedView 和 dimmingView 的初始位置和尺寸
+                let toViewWidth = containerView.frame.width * 2 / 3, toViewHeight = containerView.frame.height * 2 / 3
 
-           		//1
-            	containerView.addSubview(toView)
-           		toView.center = containerView.center
-            	toView.bounds = CGRect(x: 0, y: 0, width: 1, height: toViewHeight)
-            	
-            	let dimmingView = UIView()
-            	//在 presentedView 后面添加背景视图 dimmingView，注意两者在 containerView 中的位置
-            	containerView.insertSubview(dimmingView, belowSubview: toView)
-            	dimmingView.backgroundColor = UIColor(white: 0.0, alpha: 0.5)
-            	dimmingView.center = containerView.center
-            	dimmingView.bounds = CGRect(x: 0, y: 0, width: toViewWidth, height: toViewHeight)
-            	
-				//实现形变动画
-            	UIView.animateWithDuration(duration, delay: 0, options: .CurveEaseInOut, animations: {
-                	toView.bounds = CGRect(x: 0, y: 0, width: toViewWidth, height: toViewHeight)
-                	dimmingView.bounds = containerView.bounds
-                	}, completion: {_ in
-                		//2
-                    	let isCancelled = transitionContext.transitionWasCancelled()
-                    	transitionContext.completeTransition(!isCancelled)
-            	})
-        	}
-        	//处理 Dismiss 转场，注意，按照上一小节的结论，.Custom 模式下的 Dismiss 里不要将 toView 添加到 containerView
-        	if fromVC.isBeingDismissed(){
-            	let fromViewHeight = fromView.frame.height
-            	UIView.animateWithDuration(duration, animations: {
-                	fromView.bounds = CGRect(x: 0, y: 0, width: 1, height: fromViewHeight)
-                	}, completion: { _ in
-                		//2
-                    	let isCancelled = transitionContext.transitionWasCancelled()
-                    	transitionContext.completeTransition(!isCancelled)
-            	})
-        	}
-    	}
+                //1
+                containerView.addSubview(toView)
+                toView.center = containerView.center
+                toView.bounds = CGRect(x: 0, y: 0, width: 1, height: toViewHeight)
+                
+                let dimmingView = UIView()
+                //在 presentedView 后面添加背景视图 dimmingView，注意两者在 containerView 中的位置
+                containerView.insertSubview(dimmingView, belowSubview: toView)
+                dimmingView.backgroundColor = UIColor(white: 0.0, alpha: 0.5)
+                dimmingView.center = containerView.center
+                dimmingView.bounds = CGRect(x: 0, y: 0, width: toViewWidth, height: toViewHeight)
+                
+                //实现形变动画
+                UIView.animateWithDuration(duration, delay: 0, options: .CurveEaseInOut, animations: {
+                    toView.bounds = CGRect(x: 0, y: 0, width: toViewWidth, height: toViewHeight)
+                    dimmingView.bounds = containerView.bounds
+                    }, completion: {_ in
+                        //2
+                        let isCancelled = transitionContext.transitionWasCancelled()
+                        transitionContext.completeTransition(!isCancelled)
+                })
+            }
+            //处理 Dismiss 转场，注意，按照上一小节的结论，.Custom 模式下的 Dismiss 里不要将 toView 添加到 containerView
+            if fromVC.isBeingDismissed(){
+                let fromViewHeight = fromView.frame.height
+                UIView.animateWithDuration(duration, animations: {
+                    fromView.bounds = CGRect(x: 0, y: 0, width: 1, height: fromViewHeight)
+                    }, completion: { _ in
+                        //2
+                        let isCancelled = transitionContext.transitionWasCancelled()
+                        transitionContext.completeTransition(!isCancelled)
+                })
+            }
+        }
     }
  
 
@@ -307,20 +307,20 @@ iOS 8 针对分辨率日益分裂的 iOS 设备带来了新的适应性布局方
 
 `UIPresentationController`类带来的定制外观功能在 iOS 7 中也可以做到，在上一节里我们正是这样做的，这样一来，动画控制器还需要负责管理额外的视图。`UIPresentationController`类将该功能剥离了出来独立负责，其提供了如下的方法参与转场，对转场过程实现了更加细致的控制，从命名便可以看出与动画控制器里的`animateTransition:`的关系：
 
-	func presentationTransitionWillBegin()
-	func presentationTransitionDidEnd(_ completed: Bool)
-	func dismissalTransitionWillBegin()
-	func dismissalTransitionDidEnd(_ completed: Bool)
+    func presentationTransitionWillBegin()
+    func presentationTransitionDidEnd(_ completed: Bool)
+    func dismissalTransitionWillBegin()
+    func dismissalTransitionDidEnd(_ completed: Bool)
 
 除了 presentingView，`UIPresentationController`类拥有转场过程中剩下的角色：
 
-	//指定初始化方法
-	init(presentedViewController presentedViewController: UIViewController, presentingViewController presentingViewController: UIViewController)
-	var presentingViewController: UIViewController { get }
-	var presentedViewController: UIViewController { get }
-	var containerView: UIView? { get }
-	//提供给动画控制器使用的视图，默认返回 presentedVC.view，通过重写该方法返回其他视图，但一定要是 presentedVC.view 的上层视图
-	func presentedView() -> UIView? 	
+    //指定初始化方法
+    init(presentedViewController presentedViewController: UIViewController, presentingViewController presentingViewController: UIViewController)
+    var presentingViewController: UIViewController { get }
+    var presentedViewController: UIViewController { get }
+    var containerView: UIView? { get }
+    //提供给动画控制器使用的视图，默认返回 presentedVC.view，通过重写该方法返回其他视图，但一定要是 presentedVC.view 的上层视图
+    func presentedView() -> UIView? 	
 	
 没有 presentingView 是因为 Custom 模式下 presentingView 不受 containerView 管理，`UIPresentationController`类并没有改变这一点。iOS 8 扩充了转场环境协议，可以通过`viewForKey:`方便获取转场的视图，而该方法在 Modal 转场中获取的是`presentedView()`返回的视图。因此我们可以在子类中将 presentedView 包装在其他视图后重写该方法返回包装后的视图当做 presentedView 在动画控制器中使用。
 
@@ -330,44 +330,41 @@ iOS 8 针对分辨率日益分裂的 iOS 设备带来了新的适应性布局方
 
 转场协调器遵守`<UIViewControllerTransitionCoordinator>`协议，它含有以下几个方法：
 
-	//与动画控制器中的转场动画同步，执行其他动画
-	animateAlongsideTransition:completion:
-	//与动画控制器中的转场动画同步，在指定的视图内执行动画
-	animateAlongsideTransitionInView:animation:completion:
+    //与动画控制器中的转场动画同步，执行其他动画
+    animateAlongsideTransition:completion:
+    //与动画控制器中的转场动画同步，在指定的视图内执行动画
+    animateAlongsideTransitionInView:animation:completion:
 由于转场协调器的这种特性，动画的同步问题解决了。
 
-	class OverlayPresentationController: UIPresentationController {
-    	let dimmingView = UIView()
-    	
-    	//presentation 转场开始前将 dimmingView 添加到 containerView，同时添加尺寸变化的动画
-    	override func presentationTransitionWillBegin() {
-    		containerView?.addSubview(dimmingView)
-        	
-       		let dimmingViewInitailWidth = containerView!.frame.width * 2 / 3, dimmingViewInitailHeight = containerView!.frame.height * 2 / 3
-       		dimmingView.backgroundColor = UIColor(white: 0.0, alpha: 0.5)
-        	dimmingView.center = containerView!.center
-        	dimmingView.bounds = CGRect(x: 0, y: 0, width: dimmingViewInitailWidth , height: dimmingViewInitailHeight)
-        	
-        	//使用 transitionCoordinator 与转场动画并行执行 dimmingView 的动画
-        	presentedViewController.transitionCoordinator()?.animateAlongsideTransition({ _ in
-            	self.dimmingView.bounds = self.containerView!.bounds
+    class OverlayPresentationController: UIPresentationController {
+        let dimmingView = UIView()
+        
+        //presentation 转场开始前将 dimmingView 添加到 containerView，同时添加尺寸变化的动画
+        override func presentationTransitionWillBegin() {
+            containerView?.addSubview(dimmingView)
+            let dimmingViewInitailWidth = containerView!.frame.width * 2 / 3, dimmingViewInitailHeight = containerView!.frame.height * 2 / 3
+            dimmingView.backgroundColor = UIColor(white: 0.0, alpha: 0.5)
+            dimmingView.center = containerView!.center
+            dimmingView.bounds = CGRect(x: 0, y: 0, width: dimmingViewInitailWidth , height: dimmingViewInitailHeight)
+            //使用 transitionCoordinator 与转场动画并行执行 dimmingView 的动画
+            presentedViewController.transitionCoordinator()?.animateAlongsideTransition({ _ in
+                self.dimmingView.bounds = self.containerView!.bounds
             }, completion: nil)
-    	}
-    	//dismissal 转场开始前添加 dimmingView 消失的动画，在上一节中并没有添加这个动画，实际上由于 presentedView 的形变动画，这个动画根本不会被注意到，此处只为示范
-	    override func dismissalTransitionWillBegin() {
-        	presentedViewController.transitionCoordinator()?.animateAlongsideTransition({ _ in
-            	self.dimmingView.alpha = 0.0
+        }
+        //dismissal 转场开始前添加 dimmingView 消失的动画，在上一节中并没有添加这个动画，实际上由于 presentedView 的形变动画，这个动画根本不会被注意到，此处只为示范
+        override func dismissalTransitionWillBegin() {
+            presentedViewController.transitionCoordinator()?.animateAlongsideTransition({ _ in
+            self.dimmingView.alpha = 0.0
             }, completion: nil)
-    	}    
-	}
+        }    
+    }
 `OverlayPresentationController`类接手了 dimmingView 的工作后，上一节`OverlayAnimationController`里处理 presentation 转场的部分就需要修改一下，把 dimmingView 的部分删除：
 
     if toVC.isBeingPresented(){
-        containerView.addSubview(toView)
-            
-	    toView.center = ...
+        containerView.addSubview(toView)    
+        toView.center = ...
         toView.bounds = ...
-
+        
         UIView.animateWithDuration(duration, delay: 0, options: .CurveEaseInOut, animations: {
             toView.bounds = CGRect(x: 0, y: 0, width: toViewWidth, height: toViewHeight)
             }, completion: {_ in
@@ -389,9 +386,9 @@ iOS 8 带来了适应性布局，[`<UIContentContainer>`](https://developer.appl
 
 然后在 presentedVC 的转场代理属性`transitioningDelegate`中提供`OverlayPresentationController`对象就可以达到上一节里的效果。
 
-	func presentationControllerForPresentedViewController(_ presented: UIViewController, presentingViewController presenting: UIViewController, sourceViewController source: UIViewController) -> UIPresentationController?{
-		return OverlayPresentationController(presentedViewController: presented, presentingViewController: presenting)
-	}
+    func presentationControllerForPresentedViewController(_ presented: UIViewController, presentingViewController presenting: UIViewController, sourceViewController source: UIViewController) -> UIPresentationController?{
+        return OverlayPresentationController(presentedViewController: presented, presentingViewController: presenting)
+    }
 
 除了能与动画控制器配合，`UIPresentationController`类也能脱离动画控制器独立工作，在转场代理里我们仅仅提供后者也能对 presentedView 的外观进行定制，缺点是无法控制 presentedView 的转场动画，因为这是动画控制器的职责，这种情况下，presentedView 的转场动画采用的是默认的动画效果，转场协调器实现的动画则是采用默认的动画时间。
 
@@ -411,22 +408,22 @@ iOS 8 带来了适应性布局，[`<UIContentContainer>`](https://developer.appl
 
 定制 UINavigationController 这种容器控制器的转场时，很适合实现一个子类，自身集转场代理，动画控制器于一身，也方便使用，不过这样做有时候又限制了它的使用范围，别人也实现了自己的子类时便不能方便使用你的效果，这里采取的是将转场代理封装成一个类。
 
-	class SDENavigationControllerDelegate: NSObject, UINavigationControllerDelegate {
-		//在<UINavigationControllerDelegate>对象里，实现该方法提供动画控制器，返回 nil 则使用系统默认的效果
-    	func navigationController(navigationController: UINavigationController, animationControllerForOperation operation: UINavigationControllerOperation, fromViewController fromVC: UIViewController, toViewController toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
-    		//使用上一节实现的 Slide 动画控制器，需要提供操作类型信息
-    		let transitionType = SDETransitionTye.NavigationTransition(operation)
-        	return SlideAnimationController(type: transitionType)
-    	}
-	}
+    class SDENavigationControllerDelegate: NSObject, UINavigationControllerDelegate {
+        //在<UINavigationControllerDelegate>对象里，实现该方法提供动画控制器，返回 nil 则使用系统默认的效果
+        func navigationController(navigationController: UINavigationController, animationControllerForOperation operation: UINavigationControllerOperation, fromViewController fromVC: UIViewController, toViewController toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+            //使用上一节实现的 Slide 动画控制器，需要提供操作类型信息
+            let transitionType = SDETransitionTye.NavigationTransition(operation)
+            return SlideAnimationController(type: transitionType)
+        }
+    }
 
 如果你在代码里为你的控制器里这样设置代理：
 
-	//错误的做法，delegate 是弱引用，在离开这行代码所处的方法范围后，delegate 将重新变为 nil，然后什么都不会发生。
-	self.navigationController?.delegate = SDENavigationControllerDelegate()
+    //错误的做法，delegate 是弱引用，在离开这行代码所处的方法范围后，delegate 将重新变为 nil，然后什么都不会发生。
+    self.navigationController?.delegate = SDENavigationControllerDelegate()
 可以使用强引用的变量来引用新实例，且不能使用本地变量，在控制器中新增一个变量来维持新实例就可以了。
 
-	self.navigationController?.delegate = strongReferenceDelegate
+    self.navigationController?.delegate = strongReferenceDelegate
 
 解决了弱引用的问题，这行代码应该放在哪里执行呢？很多人喜欢在`viewDidLoad()`做一些配置工作，但在这里设置无法保证是有效的，因为这时候控制器可能尚未进入 NavigationController 的控制器栈，`self.navigationController`返回的可能是 nil；如果是通过代码 push 其他控制器，在 push 前设置即可；`prepareForSegue:sender:`方法是转场前更改设置的最后一次机会，可以在这里设置；保险点，使用`UINavigationController`子类，自己作为代理，省去到处设置的麻烦。
 
@@ -434,8 +431,8 @@ iOS 8 带来了适应性布局，[`<UIContentContainer>`](https://developer.appl
 
 最后一步，像往常一样触发转场：
 
-	self.navigationController?.pushViewController(toVC, animated: true)
-	self.navigationController?.popViewControllerAnimated(true)
+    self.navigationController?.pushViewController(toVC, animated: true)
+    self.navigationController?.popViewControllerAnimated(true)
 在 storyboard 中通过设置 segue 时开启动画也将看到同样的 Slide 动画。Demo 地址：[NavigationControllerTransition](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/NavigationControllerTransition)。
 
 <a name="Chapter2.4.2"/>
@@ -443,24 +440,24 @@ iOS 8 带来了适应性布局，[`<UIContentContainer>`](https://developer.appl
 
 同样作为容器控制器，UITabBarController 的转场代理和 UINavigationController 类似，通过类似的方法提供动画控制器，不过`<UINavigationControllerDelegate>`的代理方法里提供了操作类型，但`<UITabBarControllerDelegate>`的代理方法没有提供滑动的方向信息，需要我们来获取滑动的方向。
 	
-	class SDETabBarControllerDelegate: NSObject, UITabBarControllerDelegate {
-    	//在<UITabBarControllerDelegate>对象里，实现该方法提供动画控制器，返回 nil 则没有动画效果
-    	func tabBarController(tabBarController: UITabBarController, animationControllerForTransitionFromViewController fromVC: UIViewController, toViewController toVC: UIViewController) -> UIViewControllerAnimatedTransitioning?{
-        	let fromIndex = tabBarController.viewControllers!.indexOf(fromVC)!
-        	let toIndex = tabBarController.viewControllers!.indexOf(toVC)!
-
-        	let tabChangeDirection: TabOperationDirection = toIndex < fromIndex ? .Left : .Right
-        	let transitionType = SDETransitionTye.TabTransition(tabChangeDirection)
-        	let slideAnimationController = SlideAnimationController(type: transitionType)
-        	return slideAnimationController
-    	}    
-	}
+    class SDETabBarControllerDelegate: NSObject, UITabBarControllerDelegate {
+        //在<UITabBarControllerDelegate>对象里，实现该方法提供动画控制器，返回 nil 则没有动画效果
+        func tabBarController(tabBarController: UITabBarController, animationControllerForTransitionFromViewController fromVC: UIViewController, toViewController toVC: UIViewController) -> UIViewControllerAnimatedTransitioning?{
+            let fromIndex = tabBarController.viewControllers!.indexOf(fromVC)!
+            let toIndex = tabBarController.viewControllers!.indexOf(toVC)!
+            
+            let tabChangeDirection: TabOperationDirection = toIndex < fromIndex ? .Left : .Right
+            let transitionType = SDETransitionTye.TabTransition(tabChangeDirection)
+            let slideAnimationController = SlideAnimationController(type: transitionType)
+            return slideAnimationController
+        }
+    }
 	
 为 UITabBarController 设置代理的方法和陷阱与上面的 UINavigationController 类似，注意`delegate`属性的弱引用问题。点击 TabBar 的相邻页面进行切换时，将会看到 Slide 动画；通过以下代码触发转场时也将看到同样的效果：
 
-	tabBarVC.selectedIndex = ...
-	//or
-	tabBarVC.selectedViewController = ...
+    tabBarVC.selectedIndex = ...
+    //or
+    tabBarVC.selectedViewController = ...
 Demo 地址：[ScrollTabBarController](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/ScrollTabBarController)。
 
 <a name="Chapter2.4.3"/>
@@ -468,29 +465,29 @@ Demo 地址：[ScrollTabBarController](https://github.com/seedante/iOS-ViewContr
 
 Modal 转场的代理协议`<UIViewControllerTransitioningDelegate>`是 iOS 7 新增的，其为 presentation 和 dismissal 转场分别提供了动画控制器。在「特殊的 Modal 转场」里实现的`OverlayAnimationController`类可同时处理 presentation 和 dismissal 转场。`UIPresentationController`只在 iOS 8中可用，通过`available`关键字可以解决 API 的版本差异。 
 
-	class SDEModalTransitionDelegate: NSObject, UIViewControllerTransitioningDelegate {
-    	func animationControllerForPresentedController(presented: UIViewController, presentingController presenting: UIViewController, sourceController source: UIViewController) -> UIViewControllerAnimatedTransitioning? {
-        	return OverlayAnimationController()
-    	}
-    
-    	func animationControllerForDismissedController(dismissed: UIViewController) -> UIViewControllerAnimatedTransitioning? {
-        	return OverlayAnimationController()
-    	}
-    
-    	@available(iOS 8.0, *)
-    	func presentationControllerForPresentedViewController(presented: UIViewController, presentingViewController presenting: UIViewController, sourceViewController source: UIViewController) -> UIPresentationController? {
-        	return OverlayPresentationController(presentedViewController: presented, presentingViewController: presenting)
-    	}
-	}
+    class SDEModalTransitionDelegate: NSObject, UIViewControllerTransitioningDelegate {
+        func animationControllerForPresentedController(presented: UIViewController, presentingController presenting: UIViewController, sourceController source: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+            return OverlayAnimationController()
+        }
+        
+        func animationControllerForDismissedController(dismissed: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+            return OverlayAnimationController()
+        }
+        
+        @available(iOS 8.0, *)
+        func presentationControllerForPresentedViewController(presented: UIViewController, presentingViewController presenting: UIViewController, sourceViewController source: UIViewController) -> UIPresentationController? {
+            return OverlayPresentationController(presentedViewController: presented, presentingViewController: presenting)
+        }
+    }
 	
 Modal 转场的代理由 presentedVC 的`transitioningDelegate`属性来提供，这与前两种容器控制器的转场不一样，不过该属性作为代理同样是弱引用，记得和前面一样需要有强引用的变量来维护该代理，而 Modal 转场需要 presentedVC 来提供转场代理的特性使得 presentedVC 自身非常适合作为自己的转场代理。另外，需要将 presentedVC 的`modalPresentationStyle`属性设置为`.Custom`或`.FullScreen`，只有这两种模式下才支持自定义转场，该属性默认值为`.FullScreen`。自定义转场时，决定转场动画效果的`modalTransitionStyle`属性将被忽略。
 
 开启转场动画的方式依然是两种：在 storyboard 里设置 segue 并开启动画，但这里并不支持`.Custom`模式，不过还有机会挽救，转场前的最后一个环节`prepareForSegue:sender:`方法里可以动态修改`modalPresentationStyle`属性；或者全部在代码里设置，示例如下：
 
-	let presentedVC = ...
-	presentedVC.transitioningDelegate = strongReferenceSDEModalTransitionDelegate
-	presentedVC.modalPresentationStyle = .Custom/.FullScreen //与 UIPresentationController 配合时该值必须为.Custom
-	presentingVC.presentViewController(presentedVC, animated: true, completion: nil)
+    let presentedVC = ...
+    presentedVC.transitioningDelegate = strongReferenceSDEModalTransitionDelegate
+    presentedVC.modalPresentationStyle = .Custom/.FullScreen //与 UIPresentationController 配合时该值必须为.Custom
+    presentingVC.presentViewController(presentedVC, animated: true, completion: nil)
 	
 Demo 地址：[CustomModalTransition](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/CustomModalTransition)。
 
@@ -516,28 +513,27 @@ Demo 地址：[CustomModalTransition](https://github.com/seedante/iOS-ViewContro
 
 以为 NavigationController 提供交互控制器为例：
 
-	class SDENavigationDelegate: NSObject, UINavigationControllerDelegate {
-    	var interactive = false
-    	let interactionController = UIPercentDrivenInteractiveTransition()
-    
-    	...
-       
-    	func navigationController(navigationController: UINavigationController, interactionControllerForAnimationController animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? {
-        	return interactive ? self.interactionController : nil
-    	}
-	}
+    class SDENavigationDelegate: NSObject, UINavigationControllerDelegate {
+        var interactive = false
+        let interactionController = UIPercentDrivenInteractiveTransition()
+        ...
+        
+        func navigationController(navigationController: UINavigationController, interactionControllerForAnimationController animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? {
+            return interactive ? self.interactionController : nil
+        }
+    }
 
 TabBarController 的实现类似，Modal 转场代理分别为 presentation 和 dismissal 提供了各自的交互控制器，也需要注意上面的问题。
 
 问题的根源是交互控制的工作机制导致的，交互过程实际上是由转场环境对象`<UIViewControllerContextTransitioning>`来管理的，它提供了如下几个方法来控制转场的进度：
 
-	func updateInteractiveTransition(_ percentComplete: CGFloat)//更新转场进度，进度数值范围为0.0~1.0
-	func cancelInteractiveTransition()//取消转场，转场动画从当前状态返回至转场发生前的状态
-	func finishInteractiveTransition()//完成转场，转场动画从当前状态继续直至结束
+    func updateInteractiveTransition(_ percentComplete: CGFloat)//更新转场进度，进度数值范围为0.0~1.0
+    func cancelInteractiveTransition()//取消转场，转场动画从当前状态返回至转场发生前的状态
+    func finishInteractiveTransition()//完成转场，转场动画从当前状态继续直至结束
 
 交互控制协议`<UIViewControllerInteractiveTransitioning>`只有一个必须实现的方法：
 
-	func startInteractiveTransition(_ transitionContext: UIViewControllerContextTransitioning)
+    func startInteractiveTransition(_ transitionContext: UIViewControllerContextTransitioning)
 在转场代理里提供了交互控制器后，转场开始时，该方法自动被 UIKit 调用对转场环境进行配置。
 
 系统打包好的`UIPercentDrivenInteractiveTransition`中的控制转场进度的方法与转场环境对象提供的三个方法同名，实际上只是前者调用了后者的方法而已。系统以一种解耦的方式使得动画控制器，交互控制器，转场环境对象互相协作，我们只需要使用`UIPercentDrivenInteractiveTransition`的三个同名方法来控制进度就够了。如果你要实现自己的交互控制器，而不是`UIPercentDrivenInteractiveTransition`的子类，就需要调用转场环境的三个方法来控制进度，压轴环节我们将示范如何做。
@@ -557,7 +553,7 @@ TabBarController 的实现类似，Modal 转场代理分别为 presentation 和 
         let percent = translationAbs > translationBase ? 1.0 : translationAbs / translationBase
         switch gesture.state{
         case .Began:
-        	//转场开始前获取代理，一旦转场开始，VC 将脱离控制器栈，此后 self.navigationController 返回的是 nil
+            //转场开始前获取代理，一旦转场开始，VC 将脱离控制器栈，此后 self.navigationController 返回的是 nil
             self.navigationDelegate = self.navigationController?.delegate as? SDENavigationDelegate
             //更新交互状态
             self.navigationDelegate?.interactive = true
@@ -567,7 +563,7 @@ TabBarController 的实现类似，Modal 转场代理分别为 presentation 和 
             //2.更新进度
             self.navigationDelegate?.interactionController.updateInteractiveTransition(percent)
         case .Cancelled, .Ended:
-        	//3.结束转场
+            //3.结束转场
             if percent > 0.5{
                 //完成转场
                 self.navigationDelegate?.interactionController.finishInteractiveTransition()
@@ -589,10 +585,10 @@ TabBarController 的实现类似，Modal 转场代理分别为 presentation 和 
 
 另外一种就是，转场发生的过程中，你可能想实现某些效果，一般是在下面的事件中执行，转场中途取消的话可能需要取消这些效果。
 
-	func viewWillAppear(_ animated: Bool)
-	func viewDidAppear(_ animated: Bool)
-	func viewWillDisappear(_ animated: Bool)
-	func viewDidDisappear(_ animated: Bool)
+    func viewWillAppear(_ animated: Bool)
+    func viewDidAppear(_ animated: Bool)
+    func viewWillDisappear(_ animated: Bool)
+    func viewDidDisappear(_ animated: Bool)
 交互转场介入后，视图在这些状态间的转换变得复杂，WWDC 上苹果的工程师还表示转场过程中 view 的`Will`系方法和`Did`系方法的执行顺序并不能得到保证，虽然几率很小，但如果你依赖于这些方法执行的顺序的话就可能需要注意这点。而且，`Did`系方法调用时并不意味着转场过程真的结束了。另外，fromView 和 toView 之间的这几种方法的相对顺序更加混乱，具体的案例可以参考这里：[The Inconsistent Order of View Transition Events](http://wangling.me/2014/02/the-inconsistent-order-of-view-transition-events.html)。
 
 如何在转场过程中的任意阶段中断时取消不需要的效果？这时候该转场协调器(Transition Coordinator)再次出场了。
@@ -603,14 +599,14 @@ TabBarController 的实现类似，Modal 转场代理分别为 presentation 和 
 转场协调器(Transition Coordinator)的出场机会不多，但却是关键先生。Modal
 转场中，`UIPresentationController`类只能通过转场协调器来与动画控制器同步，并行执行其他动画；这里它可以在交互式转场结束时执行一个闭包：
 
-	func notifyWhenInteractionEndsUsingBlock(_ handler: (UIViewControllerTransitionCoordinatorContext) -> Void)
+    func notifyWhenInteractionEndsUsingBlock(_ handler: (UIViewControllerTransitionCoordinatorContext) -> Void)
 当转场由交互状态转变为非交互状态(在手势交互过程中则为手势结束时)，无论转场的结果是完成还是被取消，该方法都会被调用；得益于闭包，转场协调器可以在转场过程中的任意阶段搜集动作并在交互中止后执行。闭包中的参数是一个遵守`<UIViewControllerTransitionCoordinatorContext>`协议的对象，该对象由 UIKit 提供，和前面的转场环境对象`<UIViewControllerContextTransitioning>`作用类似，它提供了交互转场的状态信息。
 
     override func viewWillAppear(animated: Bool) {
         super.viewWillDisappear(animated)
         self.doSomeSideEffectsAssumingViewDidAppearIsGoingToBeCalled()
         //只在处于交互转场过程中才可能取消效果
-		if let coordinator = self.transitionCoordinator() where coordinator.initiallyInteractive() == true{
+        if let coordinator = self.transitionCoordinator() where coordinator.initiallyInteractive() == true{
             coordinator.notifyWhenInteractionEndsUsingBlock({
                 interactionContext in
                 if interactionContext.isCancelled(){
@@ -652,8 +648,8 @@ UIViewController 可以通过`transitionCoordinator()`获取转场协调器，�
 
 如果你希望制作多阶段动画，在某个动画结束后再执行另外一段动画，可以通过 UIView Block Animation 的 completion 闭包来实现动画链，或者是通过设定动画执行的延迟时间使得不同动画错分开来，但是交互转场不支持这两种形式。UIView 的 keyFrame Animation API 可以帮助你，通过在动画过程的不同时间节点添加关键帧动画就可以实现多阶段动画。
 
-	class func animateKeyframesWithDuration(_ duration: NSTimeInterval, delay delay: NSTimeInterval, options options: UIViewKeyframeAnimationOptions, animations animations: () -> Void, completion completion: ((Bool) -> Void)?)
-	class func addKeyframeWithRelativeStartTime(_ frameStartTime: Double, relativeDuration frameDuration: Double, animations animations: () -> Void)
+    class func animateKeyframesWithDuration(_ duration: NSTimeInterval, delay delay: NSTimeInterval, options options: UIViewKeyframeAnimationOptions, animations animations: () -> Void, completion completion: ((Bool) -> Void)?)
+    class func addKeyframeWithRelativeStartTime(_ frameStartTime: Double, relativeDuration frameDuration: Double, animations animations: () -> Void)
 我实现过一个这样的多阶段转场动画，Demo 在此：[CollectionViewAlbumTransition](https://github.com/seedante/SDECollectionViewAlbumTransition.git)。
 
 <a name="Chapter4"/>
@@ -663,21 +659,21 @@ UIViewController 可以通过`transitionCoordinator()`获取转场协调器，�
 
 布局转场的实现比三大主流转场要简单得多，只需要满足四个条件：NavigationController + CollectionViewController, 且要求后者都拥有相同数据源， 并且开启`useLayoutToLayoutNavigationTransitions`属性为真。
 
-	let cvc0 = UICollectionViewController(collectionViewLayout: layout0)
-	//作为 root VC 的 cvc0 的该属性必须为 false，该属性默认为 false
-	cvc0.useLayoutToLayoutNavigationTransitions = false
-	let nav = UINavigationController(rootViewController: cvc0)
-	//cvc0, cvc1, cvc2 必须具有相同的数据，如果在某个时刻修改了其中的一个数据源，其他的数据源必须同步，不然会出错。
-	let cvc1 = UICollectionViewController(collectionViewLayout: layout1)
-	cvc1.useLayoutToLayoutNavigationTransitions = true
-	nav.pushViewController(cvc1, animated: true)
-	
-	let cvc2 = UICollectionViewController(collectionViewLayout: layout2)
-	cvc2.useLayoutToLayoutNavigationTransitions = true
-	nav.pushViewController(cvc2, animated: true)
-	
-	nav.popViewControllerAnimated(true)
-	nav.popViewControllerAnimated(true)
+    let cvc0 = UICollectionViewController(collectionViewLayout: layout0)
+    //作为 root VC 的 cvc0 的该属性必须为 false，该属性默认为 false
+    cvc0.useLayoutToLayoutNavigationTransitions = false
+    let nav = UINavigationController(rootViewController: cvc0)
+    //cvc0, cvc1, cvc2 必须具有相同的数据，如果在某个时刻修改了其中的一个数据源，其他的数据源必须同步，不然会出错。
+    let cvc1 = UICollectionViewController(collectionViewLayout: layout1)
+    cvc1.useLayoutToLayoutNavigationTransitions = true
+    nav.pushViewController(cvc1, animated: true)
+    
+    let cvc2 = UICollectionViewController(collectionViewLayout: layout2)
+    cvc2.useLayoutToLayoutNavigationTransitions = true
+    nav.pushViewController(cvc2, animated: true)
+    
+    nav.popViewControllerAnimated(true)
+    nav.popViewControllerAnimated(true)
 	
 Push 进入控制器栈后，不能更改`useLayoutToLayoutNavigationTransitions`的值，否则应用会崩溃。
 
@@ -710,16 +706,16 @@ Push 进入控制器栈后，不能更改`useLayoutToLayoutNavigationTransitions
 
 UIView 有几个`convert`方法用于在不同的视图之间转换坐标：
 
-	func convertPoint(_ point: CGPoint, toView view: UIView?) -> CGPoint
-	func convertPoint(_ point: CGPoint, fromView view: UIView?) -> CGPoint
-	func convertPoint(_ point: CGPoint, fromView view: UIView?) -> CGPoint
-	func convertPoint(_ point: CGPoint, fromView view: UIView?) -> CGPoint
+    func convertPoint(_ point: CGPoint, toView view: UIView?) -> CGPoint
+    func convertPoint(_ point: CGPoint, fromView view: UIView?) -> CGPoint
+    func convertPoint(_ point: CGPoint, fromView view: UIView?) -> CGPoint
+    func convertPoint(_ point: CGPoint, fromView view: UIView?) -> CGPoint
 
 对截图这个需求，iOS 7 提供了趁手的工具，UIView Snapshot API：
 
-	func snapshotViewAfterScreenUpdates(_ afterUpdates: Bool) -> UIView
-	//获取视图的部分内容
-	func resizableSnapshotViewFromRect(_ rect: CGRect, afterScreenUpdates afterUpdates: Bool, withCapInsets capInsets: UIEdgeInsets) -> UIView
+    func snapshotViewAfterScreenUpdates(_ afterUpdates: Bool) -> UIView
+    //获取视图的部分内容
+    func resizableSnapshotViewFromRect(_ rect: CGRect, afterScreenUpdates afterUpdates: Bool, withCapInsets capInsets: UIEdgeInsets) -> UIView
 
 当`afterScreenUpdates`参数值为`true`时，这两个方法能够强制视图立刻更新内容，同时返回更新后的视图内容。在 push 或 presentation 中，如果 toVC 是 CollectionViewController 并且需要对 visibleCells 进行动画，此时动画控制器里是无法获取到的，因为此时 collectionView 还未向数据源询问内容，执行此方法后能够达成目的。UIView 的`layoutIfNeeded()`也能要求立即刷新布局达到同样的效果。
 
@@ -758,38 +754,38 @@ Demo 地址：[CustomContainerVCTransition](https://github.com/seedante/iOS-View
 
 既然这个自定义容器控制器和 UITabBarController 行为类似，我便实现了一套类似的 API：`viewControllers`数组是容器 VC 维护的子 VC 数组，初始化时提供要显示的子 VC，更改`selectedIndex`的值便可跳转到对应的子视图。利用 Swift 的属性观察器实现修改`selectedIndex`时自动执行子控制器转场。下面是实现子 VC 转场的核心代码，转场结束后遵循系统的惯例将 fromView 移除：
 
-	class SDEContainerViewController: UIViewController{
-		......
-		//发生转场的容器视图，是 root view 的子视图
-		private let privateContainerView = UIView()
-    	var selectedIndex: Int = NSNotFound{
-        	willSet{
-           		transitionViewControllerFromIndex(selectedIndex, toIndex: newValue)
-        	}
-    	}
-		//实现 selectedVC 转场
-		private func transitionViewControllerFromIndex(fromIndex: Int, toIndex: Int){
-			//添加 toVC 和 toView
-    		let newSelectedVC = viewControllers![toIndex]
-    		self.addChildViewController(newSelectedVC)
-    		privateContainerView.addSubview(newSelectedVC.view)
-    		newSelectedVC.didMoveToParentViewController(self)
-    	
-	    	UIView.animateWithDuration(transitionDuration, animations: {
-	    		/*转场动画*/
-           	}, completion: { finished in
-           		//移除 fromVC 和 fromView
-				let priorSelectedVC = viewControllers![fromIndex]
-    			priorSelectedVC.willMoveToParentViewController(nil)
-    			priorSelectedVC.view.removeFromSuperview()
-    			priorSelectedVC.removeFromParentViewController()
-       		})    	
-    	}
+    class SDEContainerViewController: UIViewController{
+        ...
+        //发生转场的容器视图，是 root view 的子视图
+        private let privateContainerView = UIView()
+        var selectedIndex: Int = NSNotFound{
+            willSet{
+                transitionViewControllerFromIndex(selectedIndex, toIndex: newValue)
+            }
+        }
+        //实现 selectedVC 转场
+        private func transitionViewControllerFromIndex(fromIndex: Int, toIndex: Int){
+            //添加 toVC 和 toView
+            let newSelectedVC = viewControllers![toIndex]
+            self.addChildViewController(newSelectedVC)
+            privateContainerView.addSubview(newSelectedVC.view)
+            newSelectedVC.didMoveToParentViewController(self)
+        
+            UIView.animateWithDuration(transitionDuration, animations: {
+                /*转场动画*/
+                }, completion: { finished in
+                    //移除 fromVC 和 fromView
+                    let priorSelectedVC = viewControllers![fromIndex]
+                    priorSelectedVC.willMoveToParentViewController(nil)
+                    priorSelectedVC.view.removeFromSuperview()
+                    priorSelectedVC.removeFromParentViewController()
+            })
+        }
     }
     
 与 UIView 类似，UIViewController 提供了以下方法来实现子控制器的转场并预置了一些动画：
 
-	transitionFromViewController:toViewController:duration:options:animations:completion:
+    transitionFromViewController:toViewController:duration:options:animations:completion:
 
 实现转场动画就是这么十几行代码而已，其他容器 VC 转场过程做了类似的事情。回忆下我们在动画控制器里做的事情，实际上只是上面代码中的一部分。转场协议这套 API 将这个过程分割为五个组件，这套复杂的结构带来了可高度自定义的动画效果和交互控制。我们温习下转场协议，来看看如何在既有的转场协议框架下实现自定义容器控制器的转场动画以及交互控制：
 
@@ -806,62 +802,61 @@ Demo 地址：[CustomContainerVCTransition](https://github.com/seedante/iOS-View
 
 模仿 UITabBarControllerDelegate 协议的 ContainerViewControllerDelegate 协议：
 
-	@objc protocol ContainerViewControllerDelegate{
-   		func containerController(containerController: SDEContainerViewController, animationControllerForTransitionFromViewController fromVC: UIViewController, toViewController toVC: UIViewController) -> UIViewControllerAnimatedTransitioning?
-    	optional func containerController(containerController: SDEContainerViewController, interactionControllerForAnimation animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning?
+    @objc protocol ContainerViewControllerDelegate{
+        func containerController(containerController: SDEContainerViewController, animationControllerForTransitionFromViewController fromVC: UIViewController, toViewController toVC: UIViewController) -> UIViewControllerAnimatedTransitioning?
+        optional func containerController(containerController: SDEContainerViewController, interactionControllerForAnimation animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning?
     }
 在容器控制器`SDEContainerViewController`类中，添加转场代理属性：
 
-	weak var containerTransitionDelegate: ContainerViewControllerDelegate?
+    weak var containerTransitionDelegate: ContainerViewControllerDelegate?
 
 代理的定位就是提供动画控制器和交互控制器，系统打包的`UIPercentDrivenInteractiveTransition`类只是调用了转场环境对象的对应方法而已，执行`navigationController.pushViewController(toVC, animated: true)`这类语句触发转场后 UIKit 就接管了剩下的事情，再综合文档的描述，可知转场环境便是实现这一切的核心。
 
 在文章前面的部分里转场环境对象的作用只是提供涉及转场过程的信息和状态，现在需要我们实现该协议，并且实现隐藏的那部分职责。
 `<UIViewControllerContextTransitioning>`协议里的绝大部分方法都是必须实现的，不过现在我们先实现非交互转场的部分，实现这个是很简单的，主要是调用动画控制器执行转场动画。在「实现分析」一节里我们看到实现转场的代码只有十几行而已，动画控制器需要做的只是处理视图和动画的部分，转场环境对象则要负责管理子 VC，通过`SDEContainerViewController`提供 containerView 以及 fromVC 和 toVC，实现并不是难事。显然由我们实现的自定义容器 VC 来提供转场环境对象是最合适的，并且转场环境对象应该是私有的，其初始化方法极其启动转场的方法如下：
 
-
-	class ContainerTransitionContext: NSObject, UIViewControllerContextTransitioning{
-		init(containerViewController: SDEContainerViewController, containerView: UIView, fromViewController fromVC: UIViewController, toViewController toVC: UIViewController){...}
-		//非协议方法，是启动非交互式转场的便捷方法
-		func startNonInteractiveTransitionWith(delegate: ContainerViewControllerDelegate){
-        	animationController = delegate.containerController(privateContainerViewController, animationControllerForTransitionFromViewController: privateFromViewController, toViewController: privateToViewController)
-        	//开始转场前添加 toVC，转场动画结束后会调用 completeTransition: 方法，在该方法里完成后续的操作
-        	privateContainerViewController.addChildViewController(privateToViewController)
-			animationController.animateTransition(self)
-    	}
-    	//协议方法，动画控制器在动画结束后调用该方法，完成管理子 VC 的后续操作，并且考虑交互式转场可能取消的情况撤销添加的子 VC
-    	func completeTransition(didComplete: Bool) {
-        	if didComplete{
-        		//转场完成，完成添加 toVC 的工作，并且移除 fromVC 和 fromView
-            	privateToViewController.didMoveToParentViewController(privateContainerViewController)
-            	privateFromViewController.willMoveToParentViewController(nil)
-            	privateFromViewController.view.removeFromSuperview()
-            	privateFromViewController.removeFromParentViewController()
-        	}else{
-        		//转场取消，移除 toVC 和 toView
-            	privateToViewController.didMoveToParentViewController(privateContainerViewController)
-            	privateToViewController.willMoveToParentViewController(nil)
-            	privateToViewController.view.removeFromSuperview()
-            	privateToViewController.removeFromParentViewController()
-        	}
-        	//非协议方法，处理收尾工作：如果动画控制器实现了 animationEnded: 方法则执行；如果转场取消了则恢复数据。
-        	transitionEnd()
-    	}
-	}
+    class ContainerTransitionContext: NSObject, UIViewControllerContextTransitioning{
+        init(containerViewController: SDEContainerViewController, containerView: UIView, fromViewController fromVC: UIViewController, toViewController toVC: UIViewController){...}
+        //非协议方法，是启动非交互式转场的便捷方法
+        func startNonInteractiveTransitionWith(delegate: ContainerViewControllerDelegate){
+            animationController = delegate.containerController(privateContainerViewController, animationControllerForTransitionFromViewController: privateFromViewController, toViewController: privateToViewController)
+            //开始转场前添加 toVC，转场动画结束后会调用 completeTransition: 方法，在该方法里完成后续的操作
+            privateContainerViewController.addChildViewController(privateToViewController)
+            animationController.animateTransition(self)
+        }
+        //协议方法，动画控制器在动画结束后调用该方法，完成管理子 VC 的后续操作，并且考虑交互式转场可能取消的情况撤销添加的子 VC
+        func completeTransition(didComplete: Bool) {
+            if didComplete{
+                //转场完成，完成添加 toVC 的工作，并且移除 fromVC 和 fromView
+                privateToViewController.didMoveToParentViewController(privateContainerViewController)
+                privateFromViewController.willMoveToParentViewController(nil)
+                privateFromViewController.view.removeFromSuperview()
+                privateFromViewController.removeFromParentViewController()
+            }else{
+                //转场取消，移除 toVC 和 toView
+                privateToViewController.didMoveToParentViewController(privateContainerViewController)
+                privateToViewController.willMoveToParentViewController(nil)
+                privateToViewController.view.removeFromSuperview()
+                privateToViewController.removeFromParentViewController()
+            }
+            //非协议方法，处理收尾工作：如果动画控制器实现了 animationEnded: 方法则执行；如果转场取消了则恢复数据。
+            transitionEnd()
+        }
+    }
 在`SDEContainerViewController`类中，添加转场环境属性：
 
-	private var containerTransitionContext: ContainerTransitionContext?
+    private var containerTransitionContext: ContainerTransitionContext?
 
 并修改`transitionViewControllerFromIndex:toIndex`方法实现自定义容器 VC 转场动画：
 
-	func transitionViewControllerFromIndex(fromIndex: Int, toIndex: Int){
+    func transitionViewControllerFromIndex(fromIndex: Int, toIndex: Int){
         if containerTransitionDelegate != nil{
             let fromVC = viewControllers![fromIndex]
             let toVC = viewControllers![toIndex]
             containerTransitionContext = ContainerTransitionContext(containerViewController: self, containerView: privateContainerView, fromViewController: fromVC, toViewController: toVC)
             containerTransitionContext?.startNonInteractiveTransitionWith(containerTransitionDelegate!)
         }else{/*没有提供转场代理的话，则使用最初没有动画的转场代码，或者提供默认的转场动画*/}
-	}
+    }
 
 这样我们就利用协议实现了自定义容器控制器的转场动画，可以使用第三方的动画控制器来实现不同的效果。
 
@@ -874,7 +869,7 @@ Demo 地址：[CustomContainerVCTransition](https://github.com/seedante/iOS-View
 
 交互控制器的协议`<UIViewControllerInteractiveTransitioning>`仅仅要求实现一个必须的方法:
 	
-	func startInteractiveTransition(_ transitionContext: UIViewControllerContextTransitioning)
+    func startInteractiveTransition(_ transitionContext: UIViewControllerContextTransitioning)
 根据文档的描述，该方法用于配置以及启动交互转场。我们前面使用的`UIPercentDrivenInteractiveTransition`类提供的更新进度的方法只是调用了转场环境对象的相关方法。所以，是转场环境对象替交互控制器把脏活累活干了，我们的实现还是维持这种关系好了。正如前面说的，「交互手段只是表现形式，本质是驱动转场进程」，让我们回到转场环境对象里实现对动画进度的控制吧。
 
 怎么控制动画的进度？这个问题的本质是怎么实现对 UIView 的 `animateWithDuration:animations:completion:`这类方法生成的动画的控制。能够控制吗？能。
@@ -886,28 +881,27 @@ Demo 地址：[CustomContainerVCTransition](https://github.com/seedante/iOS-View
 
 在交互控制器的小节里我打了一个比方，交互控制器就像一个视频播放器一样控制着转场动画这个视频的进度。依靠 CAMediaTiming 这套协议，我们可以在 CALayer 对象上对添加的动画实现控制。官方的实现很有可能也是采用了同样的手法。CAMediaTiming 协议中有以下几个属性：
 
-	
-	var speed: Float //作用类似于播放器上控制加速/减速播放，默认为1，以正常速度播放动画，为0时，动画将暂停
-	//修改该属性类似于拖动进度条，2秒的动画，timeOffset 为1的话，动画将跳到中间的部分。
-	//但当动画从中间播放到预定的末尾时，会续上0秒到1秒的动画部分。
-	var timeOffset: CFTimeInterval 
-	var beginTime: CFTimeInterval  //动画相对于父 layer 延迟开始的时间，这是一个实际作用比字面意义复杂的属性
+    var speed: Float //作用类似于播放器上控制加速/减速播放，默认为1，以正常速度播放动画，为0时，动画将暂停
+    //修改该属性类似于拖动进度条，2秒的动画，timeOffset 为1的话，动画将跳到中间的部分。
+    //但当动画从中间播放到预定的末尾时，会续上0秒到1秒的动画部分。
+    var timeOffset: CFTimeInterval 
+    var beginTime: CFTimeInterval  //动画相对于父 layer 延迟开始的时间，这是一个实际作用比字面意义复杂的属性
 	
 Core Animation 的文档中提供了如何暂停和恢复动画的示例：[How to pause the animation of a layer tree](https://developer.apple.com/library/ios/qa/qa1673/_index.html)。我们将之利用实现对进度的控制，这种方法对其中的子视图上添加的动画也能够实现控制，这正是我们需要的。假设在 containerView 中的 toView 上执行一个简单的沿着 X 轴方向移动 100 单位的位移动画，由`executeAnimation()`方法执行。下面是使用手势控制该动画进度的核心代码：
 
     func handlePan(gesture: UIPanGestureRecognizer){
-       switch gesture.state{
+        switch gesture.state{
         case .Began:
-        	//开始动画前将 speed 设为0，然后执行动画，动画将停留在开始的时候
+            //开始动画前将 speed 设为0，然后执行动画，动画将停留在开始的时候
             containerView.layer.speed = 0
             executeAnimation() //在transitionContext里，这里替换为 animator.animateTransition(transitionContext)
         case .Changed:
-        	let percent = ...
-        	//此时 speed 依然为0，调整 timeOffset 可以直接调整动画的整体进度，这里的进度控制以时间计算，而不是比例
+            let percent = ...
+            //此时 speed 依然为0，调整 timeOffset 可以直接调整动画的整体进度，这里的进度控制以时间计算，而不是比例
             containerView.layer.timeOffset = percent * duration
         case .Ended, .Cancelled:
             if progress > 0.5{
-            	//恢复动画的运行不能简单地仅仅将 speed 恢复为1，这是一套比较复杂的机制。
+                //恢复动画的运行不能简单地仅仅将 speed 恢复为1，这是一套比较复杂的机制。
                 let pausedTime = view.layer.timeOffset
                 containerView.layer.speed = 1.0 
                 containerView.layer.timeOffset = 0.0
@@ -915,7 +909,7 @@ Core Animation 的文档中提供了如何暂停和恢复动画的示例：[How 
                 let timeSincePause = view.layer.convertTime(CACurrentMediaTime(), fromLayer: nil) - pausedTime
                 containerView.layer.beginTime = timeSincePause
             }else{/*逆转动画*/}
-        default:break
+            default:break
         }
     }
 
@@ -928,18 +922,18 @@ Core Animation 的文档中提供了如何暂停和恢复动画的示例：[How 
 
 在上面的 pan 手势处理方法中，我们如何逆转动画的运行呢？既然`speed`为0时动画静止不动，调整为负数是否可以实现逆播放呢？不能，效果是视图消失不见。不过我们还可以调整`timeOffset`属性，从当前值一直恢复到0。问题是如何产生动画的效果？动画的本质是视图属性在某段时间内的连续变化，当然这个连续变化并不是绝对的连续，只要时间间隔够短，变化的效果就会流畅得看上去是连续变化，在这里让这个变化频率和屏幕的刷新同步即可，`CADisplayLink`可以帮助我们实现这点，它可以在屏幕刷新时的每一帧执行绑定的方法：
 
-	//在上面的/*逆转动画*/处添加以下两行代码
+    //在上面的/*逆转动画*/处添加以下两行代码
     let displayLink = CADisplayLink(target: self, selector: "reverseAnimation:")
     displayLink.addToRunLoop(NSRunLoop.mainRunLoop(), forMode: NSDefaultRunLoopMode)
     
-	func reverseAnimation(displayLink: CADisplayLink){
-		//displayLink.duration表示每一帧的持续时间，屏幕的刷新频率为60，duration = 1/60
-		//这行代码计算的是，屏幕刷新一帧后，timeOffset 应该回退一帧的时间。
-   		let timeOffset = view.layer.timeOffset - displayLink.duration
+    func reverseAnimation(displayLink: CADisplayLink){
+        //displayLink.duration表示每一帧的持续时间，屏幕的刷新频率为60，duration = 1/60
+        //这行代码计算的是，屏幕刷新一帧后，timeOffset 应该回退一帧的时间。
+        let timeOffset = view.layer.timeOffset - displayLink.duration
         if timeOffset > 0{
             containerView.layer.timeOffset = timeOffset
         }else{
-        	//让 displayLink 失效，停止对当前方法的调用
+            //让 displayLink 失效，停止对当前方法的调用
             displayLink.invalidate()
             //回到最初的状态
             containerView.layer.timeOffset = 0
@@ -963,8 +957,8 @@ Core Animation 的文档中提供了如何暂停和恢复动画的示例：[How 
 
 上面的实现忽略了一个细节：时间曲线。逆转动画时每一帧都回退相同的时间，也就是说，逆转动画的时间曲线是线性的。交互控制器的协议`<UIViewControllerInteractiveTransitioning>`还有两个可选方法：
 	
-	optional func completionCurve() -> UIViewAnimationCurve
-	optional func completionSpeed() -> CGFloat
+    optional func completionCurve() -> UIViewAnimationCurve
+    optional func completionSpeed() -> CGFloat
 这两个方法记录了动画采用的动画曲线和速度，在逆转动画时如果能够根据这两者计算出当前帧应该回退的时间，那么就能实现完美的逆转，显然这是一个数学问题。恩，我们跳过这个细节吧，因为我数学不好，讨论这个问题很吃力。推荐阅读 Objc.io 的[交互式动画](http://objccn.io/issue-12-6/)一文，该文探讨了如何打造自然真实的交互式动画。
 
 <a name="Chapter5.2.3.3"/>
@@ -972,9 +966,9 @@ Core Animation 的文档中提供了如何暂停和恢复动画的示例：[How 
 
 接下来要做的事情就是将上述代码封装在转场环境协议要求实现的三个方法里：
 
-	func updateInteractiveTransition(percentComplete: CGFloat)
- 	func finishInteractiveTransition()
- 	func cancelInteractiveTransition()
+    func updateInteractiveTransition(percentComplete: CGFloat)
+    func finishInteractiveTransition()
+    func cancelInteractiveTransition()
 
 正如系统打包的`UIPercentDrivenInteractiveTransition`类只是调用了 UIKit 提供的转场环境对象里的同名方法，我实现的`SDEPercentDrivenInteractiveTransition`类也采用了同样的方式调用我们实现的`ContainerTransitionContext`类的同名方法。
 
@@ -986,12 +980,12 @@ Core Animation 的文档中提供了如何暂停和恢复动画的示例：[How 
 回到`SDEContainerViewController`类里修改转场过程的入口处：
 
     private func transitionViewControllerFromIndex(fromIndex: Int, toIndex: Int){
-        ......
+        ...
         if containerTransitionDelegate != nil{
             let fromVC = viewControllers![fromIndex]
             let toVC = viewControllers![toIndex]
             containerTransitionContext = ContainerTransitionContext(containerViewController: self, containerView: privateContainerView, fromViewController: fromVC, toViewController: toVC)
-            // interactive 属性标记是否进入交互状态，由手势来更新该属性的状态
+            //interactive 属性标记是否进入交互状态，由手势来更新该属性的状态
             if interactive{
                 priorSelectedIndex = fromIndex //备份数据，以备取消转场时使用
                 containerTransitionContext?.startInteractiveTranstionWith(containerTransitionDelegate!)
