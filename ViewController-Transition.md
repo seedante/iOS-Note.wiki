@@ -1,5 +1,8 @@
 # iOS 视图控制器转场详解
 
+版权申明：我已将本文在微信公众平台的发表权「独家代理」给 iOS 开发（iOSDevTips）微信公共帐号。
+扫码关注「iOS 开发」：![二维码](http://blog.devtang.com/images/weixin-qr.jpg)
+
 ## 前言
 
 屏幕左边缘右滑返回，TabBar 滑动切换，你是否喜欢并十分依赖这两个操作，甚至觉得 App 不支持这类操作的话简直反人类？这两个操作在大屏时代极大提升了操作效率，其背后的技术便是今天的主题：视图控制器转换(View Controller Transition)。
