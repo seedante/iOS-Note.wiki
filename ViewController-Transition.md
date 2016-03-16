@@ -247,7 +247,7 @@ iOS 8 为`<UIViewControllerContextTransitioning>`协议添加了`viewForKey:`方
 <a name="Chapter2.3.2"/> 
 <h4 id="Chapter2.3.2">Modal 转场实践</h4>
 
-UIKit 已经为 Modal 转场实现了多种效果，当 UIViewController 的`modalPresentationStyle`属性为`.Custom` 或`.FullScreen`时，我们就有机会定制转场效果，此时`modalTransitionStyle`指定的转场动画将会被忽略。
+UIKit 已经为 Modal 转场实现了多种效果，当 UIViewController 的`modalPresentationStyle`属性为`.Custom` 或`.FullScreen`时，我们就有机会定制转场效果，此时`modalTransitionStyle`指定的转场动画将会被忽略。**补充说明：**自定义 Modal 转场时，`modalPresentationStyle`属性也可以为其他值，当你提供了转场代理和动画控制器后，系统就将转场这件事全权交给你负责了，UIKit 内部并没有对`modalPresentationStyle`的值进行过滤，然而该属性的值不是`.Custom` 或`.FullScreen`这两个官方支持的值时，会出现各种瑕疵。总之，在探索时可以各种试探，但是干活时还是老老实实听官方的话。详细讨论可以查看这个 [issue](https://github.com/seedante/iOS-Note/issues/2)。
 
 Modal 转场开放自定义功能后最令人感兴趣的是定制 presentedView 的尺寸，下面来我们来实现一个带暗色调背景的小窗口效果。Demo 地址：[CustomModalTransition](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/CustomModalTransition)。
 
@@ -384,7 +384,7 @@ iOS 8 针对分辨率日益分裂的 iOS 设备带来了新的适应性布局方
 
 返回 true 时，presentation 结束后 presentingView 被移除，在 dimissal 结束后 UIKit 会自动将 presentingView 恢复到原来的视图结构中。通过`UIPresentationController`的参与，Custom 模式完全实现了 FullScreen 模式下的全部特性。
 
-你可能会疑惑，除了解决了 iOS 7中无法干涉 presentingView 这个痛点外，还有什么理由值得我们使用`UIPresentationController`类？除了能与动画控制器配合，`UIPresentationController`类也能脱离动画控制器独立工作，在转场代理里我们仅仅提供后者也能对 presentedView 的外观进行定制，缺点是无法控制 presentedView 的转场动画，因为这是动画控制器的职责，这种情况下，presentedView 的转场动画采用的是默认的动画效果，转场协调器实现的动画则是采用默认的动画时间。
+你可能会疑惑，除了解决了 iOS 7 中无法干涉 presentingView 这个痛点外，还有什么理由值得我们使用`UIPresentationController`类？除了能与动画控制器配合，`UIPresentationController`类也能脱离动画控制器独立工作，在转场代理里我们仅仅提供后者也能对 presentedView 的外观进行定制，缺点是无法控制 presentedView 的转场动画，因为这是动画控制器的职责，这种情况下，presentedView 的转场动画采用的是默认的动画效果，转场协调器实现的动画则是采用默认的动画时间。
 
 iOS 8 带来了适应性布局，[`<UIContentContainer>`](https://developer.apple.com/library/ios/documentation/UIKit/Reference/UIContentContainer_Ref/index.html#//apple_ref/doc/uid/TP40014526)协议用于响应视图尺寸变化和屏幕旋转事件，之前用于处理屏幕旋转的方法都被废弃了。UIViewController 和 UIPresentationController 类都遵守该协议，在 Modal 转场中如果提供了后者，则由后者负责前者的尺寸变化和屏幕旋转，最终的布局机会也在后者里。在`OverlayPresentationController`中重写以下方法来调整视图布局以及应对屏幕旋转：
    
@@ -627,7 +627,7 @@ TabBarController 的实现类似，Modal 转场代理分别为 presentation 和 
 不过交互状态结束时并非转场过程的终点(此后动画控制器提供的转场动画根据交互结束时的状态继续或是返回到初始状态)，而是由动画控制器来结束这一切：
 
 	optional func animationEnded(_ transitionCompleted: Bool)
-如果实现了该方法，将在转场动画结束后调用。
+如果实现了该方法，将在转场动画结束后调用。@liwenDeng 发现这个方法在 UITabBarController 的转场结束后被调用了两次，目测是 UIKit 的内部实现问题，尚无解决办法。
 
 UIViewController 可以通过`transitionCoordinator()`获取转场协调器，该方法的文档中说只有在 Modal 转场过程中，该方法才返回一个与当前转场相关的有效对象。实际上，NavigationController 的转场中 fromVC 和 toVC 也能返回一个有效对象，TabBarController 有点特殊，fromVC 和 toVC 在转场中返回的是 nil，但是作为容器的 TabBarController 可以使用该方法返回一个有效对象。
 
@@ -651,7 +651,7 @@ UIViewController 可以通过`transitionCoordinator()`获取转场协调器，�
 
 如果希望转场中的动画能完美地被交互控制，必须满足2个隐性条件：
 
-1. 使用 UIView 动画的 API。你当然也可以使用 Core Animation 来实现动画，甚至，这种动画可以被交互控制，但是当交互中止时，会出现一些意外情况：如果你正确地用 Core Animation 的方式复现了 UIView 动画的效果(不仅仅是动画，还包括动画结束后的处理)，那么手势结束后，动画将直接跳转到最终状态；而更多的一种状况是，你并没有正确地复现 UIView 动画的效果，手势结束后动画会停留在手势中止时的状态，界面失去响应。所以，如果你需要完美的交互转场动画，必须使用 UIView 动画。
+1. 使用 UIView 动画的 API。你当然也可以使用 Core Animation 来实现动画，甚至，这种动画可以被交互控制，但是当交互中止时，会出现一些意外情况：如果你正确地用 Core Animation 的方式复现了 UIView 动画的效果(不仅仅是动画，还包括动画结束后的处理)，那么手势结束后，动画将直接跳转到最终状态；而更多的一种状况是，你并没有正确地复现 UIView 动画的效果，手势结束后动画会停留在手势中止时的状态，界面失去响应。使用 Core Animation 实现完美的交互控制也是可以的，详见压轴环节的自定义容器控制器转场，只不过你需要处理很多细节问题，而 UIView 动画 API 作为对 Core Animation 的高级封装，替我们省去了不少麻烦的细节，显著降低了交互转场动画的实现成本，所以官方 Session 里提到必须使用 UIView 动画 API。
 2. 在动画控制器的`animateTransition:`中提交动画。问题和第1点类似，在`viewWillDisappear:`这样的方法中提交的动画也能被交互控制，但交互停止时，立即跳转到最终状态。
 
 如果你希望制作多阶段动画，在某个动画结束后再执行另外一段动画，可以通过 UIView Block Animation 的 completion 闭包来实现动画链，或者是通过设定动画执行的延迟时间使得不同动画错分开来，但是交互转场不支持这两种形式。UIView 的 keyFrame Animation API 可以帮助你，通过在动画过程的不同时间节点添加关键帧动画就可以实现多阶段动画。我实现过一个这样的多阶段转场动画，Demo 在此：[CollectionViewAlbumTransition](https://github.com/seedante/SDECollectionViewAlbumTransition.git)。
@@ -785,6 +785,12 @@ Demo 地址：[CustomContainerVCTransition](https://github.com/seedante/iOS-View
             })
         }
     }
+
+实际上，这里还有另外一个选择：
+
+    func transitionFromViewController(_ fromViewController: UIViewController, toViewController toViewController: UIViewController, duration duration: NSTimeInterval, options options: UIViewAnimationOptions, animations animations: (() -> Void)?, completion completion: ((Bool) -> Void)?)
+
+这个类方法用于在子 VC 之间进行转场，用 toViewController 的 view 替换 fromViewController 的 view，而这就是文章开头我提到的转场过程本质，不过需要注意是子 VC 之间。为什么不用这个方法呢？嗯，主要是我当初没意识到这个方法。马后炮地考虑一下，不知道实现交互控制时会遇到什么问题，如果你不需要实现交互控制，完全可以使用这个方法，有兴趣的话，你可以自己尝试一下。
 
 实现转场就是这么十几行代码而已，其他容器 VC 转场过程做了类似的事情。回忆下我们在动画控制器里做的事情，实际上只是上面代码中的一部分。转场协议这套 API 将这个过程分割为五个组件，这套复杂的结构带来了可高度自定义的动画效果和交互控制。我们温习下转场协议，来看看如何在既有的转场协议框架下实现自定义容器控制器的转场动画以及交互控制：
 
