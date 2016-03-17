@@ -152,6 +152,8 @@ UIKit 在转场开始前生成遵守转场环境协议`<UIViewControllerContextT
 
 ![SlideAnimation](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/SlideAnimation.gif?raw=true)
 
+**Are you kidding me?这种转场动画也需要你写这么长的废话来教我怎么实现？没有更炫酷一点的转场动画了吗？实际上，更炫酷一点的转场动画和上面的五毛动画相比，它们在转场技术部分并没有什么区别，主要的差别在动画的部分。静下心继续读，你会发现我没说错。**
+
 在交互式转场章节里我们将在这个基础上实现文章开头提到的两种效果：NavigationController 右滑返回 和 TabBarController 滑动切换。尽管对动画控制器来说，转场方式并不重要，可以对 fromView 和 toView 进行任何动画，但上面的动画和 Modal 转场风格上有点不配，主要动画的方向不对，不过我在这个 Slide 动画控制器里为 Modal 转场适配了和系统的风格类似的竖直移动动画效果；另外 Modal 转场并没有比较合乎操作直觉的交互手段，而且和前面两种容器控制器的转场在机制上有些不同，所以我将为 Modal 转场示范另外一个动画。
 
 在转场中操作是可逆的，返回操作时的动画应该也是逆向的。对此，Slide 动画控制器需要针对转场的操作类型对动画的方向进行调整。Swift 中 enum 的关联值可以视作有限数据类型的集合体，在这种场景下极其合适。设定转场类型：
