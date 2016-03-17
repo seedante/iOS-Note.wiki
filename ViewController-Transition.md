@@ -43,6 +43,9 @@
 * [插曲：UICollectionViewController 布局转场](#Chapter4)
 * [进阶](#Chapter5)
     * [案例分析](#Chapter5.1)
+        * [子元素动画](#Chapter5.1.1)
+        * [Mask 动画](#Chapter5.1.2)
+        * [高性能动画框架](#Chapter5.1.3)
     * [自定义容器控制器转场](#Chapter5.2)
         * [实现分析](#Chapter5.2.1)
         * [协议补完](#Chapter5.2.2)
@@ -738,8 +741,8 @@ Mask 动画往往在视觉上令人印象深刻，这种动画通过使用一种
 
 这个开发者实在是太天才了，这个手法本身就是对 mask 概念的应用，效果卓越，但方法却简单到难以置信。关于使用 mask + CAShapeLayer + UIBezierPath 这种方法实现 mask 动画的方法请看我的[这篇文章](http://www.jianshu.com/p/3c925a1609f8)。
 
-<a name="Chapter5.1.2"/> 
-<h4 id="Chapter5.1.2">高性能动画框架</h4>
+<a name="Chapter5.1.3"/> 
+<h4 id="Chapter5.1.3">高性能动画框架</h4>
 
 有些动画使用 UIView 的动画 API 难以实现，或者难以达到较好的性能，又或者两者皆有，幸好我们还有其他选择。[StartWar](https://yalantis.com/blog/uidynamics-uikit-or-opengl-3-types-of-ios-animations-for-the-star-wars/) 使用更底层的 OpenGL 框架来解决性能问题以及 Objc.io 在探讨转场这个话题时[使用 GPUImage 定制动画](http://objccn.io/issue-5-3/)都是这类的典范。在交互控制器章节中提到过，官方只能对 UIView 动画 API 实现的转场动画实施完美的交互控制，这也不是绝对的，接下来我们就来挑战这个难题。
 
