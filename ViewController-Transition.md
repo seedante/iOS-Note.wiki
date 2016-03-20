@@ -3,7 +3,7 @@
 
 **前言的前言**
 
-在唐巧前辈推送了我的文章后，我的 Github 各项指标有了大幅度的增长，多谢唐巧前辈的推荐。有些人问我相关的问题，好吧，目前为止就几个，由于没有评论系统，实在不方便交流，但我也没把博客好好整理，一直都在简书上写博客，大家有问题请移步[我的简书](http://www.jianshu.com/p/9333c5f983de)。关于交流，我想说这么几点：
+唐巧前辈在微信公众号「iOSDevTips」以及其[博客](http://blog.devtang.com/2016/03/13/iOS-transition-guide/#)上推送了我的文章后，我的 Github 各项指标有了大幅度的增长，多谢唐巧前辈的推荐。有些人问我相关的问题，好吧，目前为止就几个，由于没有评论系统，实在不方便交流，但我也没把博客好好整理，一直都在简书上写博客，大家有问题请移步[我的简书](http://www.jianshu.com/p/9333c5f983de)。关于交流，我想说这么几点：
 
 1.问问题就好，不要加上大神大牛之类的称呼，我不是，只是在转场上花了点时间研究而已；
 
@@ -240,7 +240,7 @@ Slide 动画控制器的核心代码：
 
 上一节里两种容器 VC 的转场里，fromVC 和 toVC 都是代理了转场功能的容器 VC 的子 VC，而在 Modal 转场里并非这样的关系，fromVC(presentingVC) present toVC(presentedVC)，前者为后者提供显示的环境。两类转场的视图结构差异如下：
 
-![ContainerVC VS Modal](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/ContainerVC%20VS%20Modal.png?raw=true)
+![ContainerVC VS Modal](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/ContainerVC-VS-Modal.png?raw=true)
 
 转场前后可以在控制台打印出它们的视图控制器结构以及视图结构观察变化情况，不熟悉相关命令的话推荐使用 [chisel](https://github.com/facebook/chisel) 工具，而使用 Xcode 的 ViewDebugging 功能可以直观地查看应用的视图结构。
 
