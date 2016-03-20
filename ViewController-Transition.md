@@ -51,7 +51,7 @@
             * [取消转场](#Chapter5.2.3.2)
             * [最后的封装](#Chapter5.2.3.3)
 * [尾声：转场动画的设计](#Chapter6)
-* [版权申明](#Chapter7)
+* [版权申明以及其他](#Chapter7)
 
 <a name="Chapter1"/>
 <h2 id="Chapter1">Transition 解释</h2>
@@ -1055,8 +1055,14 @@ Core Animation 的文档中提供了如何暂停和恢复动画的示例：[How 
 希望本文能帮助你。
 
 <a name="Chapter7"/> 
-<h2 id="Chapter7">版权申明</h2>
+<h2 id="Chapter7">版权申明以及其他</h2>
 
 版权申明：我已将本文在微信公众平台的发表权「独家代理」给 iOS 开发（iOSDevTips）微信公共帐号。扫码关注「iOS 开发」：
 
 ![二维码](http://blog.devtang.com/images/weixin-qr.jpg)
+
+关于 ViewController Transition 这个主题，我其实不愿意使用转场这个翻译，不过使用字面翻译控制器转换也不方便，而且由于 objccn.io 的影响，大家都在用这个翻译，为了统一我还是使用了这个翻译，还有 context，每次遇到这个词，大家都是翻译成上下文，我个人不喜欢这个翻译。老实说，我觉得大家交流技术时对于专业词汇还是尽量用英文表达，不容易出错。另外关于这个话题的延伸阅读，我还是推荐前言里提到的官方文档：[View Controller Programming Guide for iOS](https://developer.apple.com/library/ios/featuredarticles/ViewControllerPGforiPhoneOS/index.html#//apple_ref/doc/uid/TP40007457-CH2-SW1)。
+
+这篇文章越弄越长，以至于我在电脑上每次编辑都很卡，关于自定义容器控制器转场的部分绝大部分人都不需要，占了很多篇幅。另外由于太长在微信上的阅读体验实在不好，估计很多人都读不下去，也造成了初期打赏创了新低。如心血来潮，请随意赞赏😄。
+
+![AlipayDonate](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/AlipayDonate.png?raw=true)
