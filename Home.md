@@ -4,4 +4,4 @@
 
 2.[Photos 笔记](https://github.com/seedante/iOS-Note/wiki/Photos)
 
-3.[ViewController Transition 详解](https://github.com/seedante/iOS-Note/wiki/ViewController-Transition)
+3.[View Controller Transition 详解](https://github.com/seedante/iOS-Note/wiki/ViewController-Transition)
