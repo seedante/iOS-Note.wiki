@@ -1,3 +1,5 @@
+目前内容：Stack, Data Type, Fetch, Relationship
+
 官方文档为第一手参考资料：[Core Data Guide](https://developer.apple.com/library/ios/documentation/Cocoa/Conceptual/CoreData/index.html#//apple_ref/doc/uid/TP40001075-CH2-SW1)
 
 Objc.io 出品的 Core Data 专题也是很不错的：[Core Data](http://objccn.io/issue-4/)
