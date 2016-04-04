@@ -692,7 +692,7 @@ UIViewController 可以通过`transitionCoordinator()`获取转场协调器，�
 <a name="Chapter3.3"/> 
 <h3 id="Chapter3.3">特殊的 Modal 转场交互化</h3>
 
-Modal 转场真是麻烦啊。此坑的具体表现是 Custom 模式下交互控制时无法控制 presentingView 上添加的动画。至于原因，首先你得知道是交互控制的机制，本来实现转场也不需要了解这方面的知识，但是有此坑，不得不讲一下，交互控制的关键在于 CALayer 和CAMediaTiming 协议，如果你有兴趣，可以阅读[自定义容器控制器转场](#Chapter5.2)这个章节。这种控制视图动画进度的手段适用于视图及其子视图，这样为转场实现交互化的时候只需要控制 containerView 即可，而从 [Modal 转场的差异](#Chapter2.3.1)可以知道，presentingView 并非 containerView 的子视图，两者是同层次的视图。因此 Modal 转场交互化无法控制 presentingView 上的动画，等等，FullScreen 模式下没有问题呀。对此，对此，我的猜测是 FullScreen 模式下交互控制针对的是 presentingView 和 containerView 的父系视图或者对两者同时进行了交互控制，从解决手法看后者的可能性大一些。在 Custom 模式下，UIKit 又对 presengtingView 撒手不管了，怎么办？
+Modal 转场真是麻烦啊。此坑的具体表现是 Custom 模式下交互控制时无法控制 presentingView 上添加的动画。至于原因，首先你得知道是交互控制的机制，本来实现转场也不需要了解这方面的知识，但是有此坑，不得不讲一下，交互控制的关键在于 CALayer 和CAMediaTiming 协议，如果你有兴趣，可以阅读[自定义容器控制器转场](#Chapter5.2)这个章节。这种控制视图动画进度的手段适用于视图及其子视图，这样为转场实现交互化的时候只需要控制 containerView 即可，而从 [Modal 转场的差异](#Chapter2.3.1)可以知道，presentingView 并非 containerView 的子视图，两者是同层次的视图。因此 Modal 转场交互化无法控制 presentingView 上的动画，等等，FullScreen 模式下没有问题呀，细说的话，FullScreen 模式下 presentation 转场与 Custom 模式有着同样的困境，FullScreen 模式在 dismissal 转场下则不存在这个问题，想想为什么。对此，我的猜测是 FullScreen 模式下交互控制针对的是 presentingView 和 containerView 的父系视图或者对两者同时进行了交互控制，从解决手法看后者的可能性大一些。在 Custom 模式下，UIKit 又对 presengtingView 撒手不管了，怎么办？
 
 感谢简书@1269 找到了解决的办法，具体可参考此处[简书评论](http://www.jianshu.com/p/9333c5f983de/comments/1889234#comment-1889234)。以下是解决办法：
 
@@ -713,8 +713,8 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器：
         if toVC.isBeingPresented(){
             //这个非常关键，而由谁来维持这个父视图呢，看看动画控制器以及转场代理的关系就知道这是个很麻烦的事情。
             presentingSuperview = fromView.superview
-            //1:将presentingView 加入到 containerView 下，这样 presentation 时也能控制 presentingView 上的动画
-            //一行代码简单粗暴，要细致点的话加行代码fromView.removeFromSuperview()
+            //1:将 presentingView 加入到 containerView 下，这样 presentation 转场时也能控制 presentingView 上的动画
+            fromView.removeFromSuperview()
             containerView.addSubview(fromView)
             containerView.addSubview(toView)               
             
@@ -736,9 +736,9 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器：
                     let isCancelled = transitionContext.transitionWasCancelled()
                     transitionContext.completeTransition(!isCancelled)
                     
-                    //最后一步：恢复 presentingView 到原来的视图结构里。在 FullScreen 模式下，UIKit 会自动做这件事。
-                    presentingView.removeFromSuperview()
-                    presentingSuperview.addSubview(presentingView)
+                    //最后一步：恢复 presentingView 到原来的视图结构里。在 FullScreen 模式下，UIKit 会自动做这件事，可以省去这一步。
+                    toView.removeFromSuperview()
+                    presentingSuperview.addSubview(toView)
             })
         }
     }
