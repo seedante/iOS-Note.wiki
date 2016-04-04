@@ -309,7 +309,6 @@ Modal 转场开放自定义功能后最令人感兴趣的是定制 presentedView
                 })
             }
             //处理 Dismissal 转场，按照上一小节的结论，.Custom 模式下不要将 toView 添加到 containerView，省去了上面标记1处的操作；
-            //在 .FullScreen 模式下如果对 toView 添加动画的话，则需要添加 toView，否则无所谓，不添加亦可。
             if fromVC.isBeingDismissed(){
                 let fromViewHeight = fromView.frame.height
                 UIView.animateWithDuration(duration, animations: {
@@ -705,7 +704,7 @@ Modal 转场真是麻烦啊。此坑的具体表现是 Custom 模式下交互控
 
 那 iOS 8 以下的系统怎么办？最好的办法是转场时不要对 presentingView 添加动画，不是开玩笑，我觉得 Modal 转场的视觉风格在 presentingView 上添加动画没有什么必要，不过，真要这样做还是得解决不是。在 [Modal 转场的差异](#Chapter2.3.1)里我尝试了在  Custom 模式来下模拟 FullScreen 模式，就是在动画控制器里用变量维护 presentingView 的父视图，剩下的部分和通用的动画控制器没有区别，将 presentingView 加入到 containerView，只是在转场结束后将 presentingView 恢复到原来的视图结构里。这样，交互控制就能控制 presentingView 上的动画了。如果你要在 Custom 模式下第三方的动画控制器，这些动画控制器都需要调整，代价不小。
 
-Modal 转场 Custom 模式下用于交互化的的动画控制器，基本上是模拟 FullScreen 模式，但是有个很麻烦的事情：
+Modal 转场 Custom 模式下用于交互化的的动画控制器：
 
     func animateTransition(transitionContext: UIViewControllerContextTransitioning) {            
         ...
@@ -715,12 +714,12 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器，基本上是
             //这个非常关键，而由谁来维持这个父视图呢，看看动画控制器以及转场代理的关系就知道这是个很麻烦的事情。
             presentingSuperview = fromView.superview
             //1:将presentingView 加入到 containerView 下，这样 presentation 时也能控制 presentingView 上的动画
-            //FullScreen 模式下这么做也没有问题。一行代码简单粗暴，要细致点的话加行代码fromView.removeFromSuperview()
+            //一行代码简单粗暴，要细致点的话加行代码fromView.removeFromSuperview()
             containerView.addSubview(fromView)
             containerView.addSubview(toView)               
             
             UIView.animateWithDuration(duration, delay: 0, options: .CurveEaseInOut, animations: {
-					/*动画代码*/
+                      /*动画代码*/
                 }, completion: {_ in
                     //2：照旧
                     let isCancelled = transitionContext.transitionWasCancelled()
@@ -729,8 +728,7 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器，基本上是
         }
         //处理 Dismissal 转场：
         if fromVC.isBeingDismissed(){
-            //既然 presentingView 留在 containerView 里了，这里没必要再加一次。
-            //不过在 FullScreen 模式下，想要加动画，还是要把 presentingView 加进来，如果你在上一步这么做了，也没必要加了。
+            //如果在 presentation 转场里已经将 presentingView 添加到 containerView 里了，这里没必要再加一次了。
             UIView.animateWithDuration(duration, animations: {
                 /*动画代码*/
                 }, completion: { _ in
@@ -738,7 +736,8 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器，基本上是
                     let isCancelled = transitionContext.transitionWasCancelled()
                     transitionContext.completeTransition(!isCancelled)
                     
-                    //最后一步：恢复 presentingView 到原来的视图结构里
+                    //最后一步：恢复 presentingView 到原来的视图结构里。在 FullScreen 模式下，UIKit 会自动做这件事。
+                    presentingView.removeFromSuperview()
                     presentingSuperview.addSubview(presentingView)
             })
         }
