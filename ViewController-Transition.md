@@ -3,7 +3,7 @@
 
 **前言的前言**
 
-唐巧前辈在微信公众号「iOSDevTips」以及其[博客](http://blog.devtang.com/2016/03/13/iOS-transition-guide/#)上推送了我的文章后，我的 Github 各项指标有了大幅度的增长，多谢唐巧前辈的推荐。有些人问我相关的问题，好吧，目前为止就几个，由于没有评论系统，实在不方便交流，但我也没把博客好好整理，一直都在简书上写博客，大家有问题请移步[我的简书](http://www.jianshu.com/p/9333c5f983de)。关于交流，我想说这么几点：
+唐巧前辈在微信公众号「iOSDevTips」以及其[博客](http://blog.devtang.com/2016/03/13/iOS-transition-guide/#)上推送了我的文章后，我的 Github 各项指标有了大幅度的增长，多谢唐巧前辈的推荐。有些人问我相关的问题，好吧，目前为止就几个，由于没有评论系统，实在不方便交流，但我也没把博客好好整理，一直都在简书上写博客，大家有问题请移步[我的简书本文章的页面](http://www.jianshu.com/p/9333c5f983de)。关于交流，我想说这么几点：
 
 1.问问题就好，不要加上大神大牛之类的称呼，与本文有关的问题我尽量回答；不负责解析转场动画，看心情回答。
 
@@ -25,6 +25,7 @@
 
 文章目录：
 
+* [前奏：触发转场的方式](#Chapter0)
 * [Transition 解释](#Chapter1)
 * [阶段一：非交互转场](#Chapter2)
     * [动画控制器协议](#Chapter2.1)
@@ -34,7 +35,6 @@
         * [Modal 转场实践](#Chapter2.3.2)
         * [iOS 8 的改进：UIPresentationController](#Chapter2.3.3)
     * [转场代理](#Chapter2.4)
-    * [触发转场的方法](#Chapter2.5)
 * [阶段二：交互式转场](#Chapter3)
     * [实现交互化](#Chapter3.1) 
     * [Transition Coordinator](#Chapter3.2)
@@ -57,6 +57,75 @@
 * [尾声：转场动画的设计](#Chapter6)
 * [版权申明以及其他](#Chapter7)
 
+<a name="Chapter0"/> 
+<h3 id="Chapter0">前奏：触发转场的方式</h3>
+
+目前为止，官方支持以下几种方式的自定义转场：
+
+1. 在 UINavigationController 中 push 和 pop;
+2. 在 UITabBarController 中切换 Tab;
+3. Modal 转场：presentation 和 dismissal，俗称视图控制器的模态显示和消失，仅限于`modalPresentationStyle`属性为 UIModalPresentationFullScreen 或 UIModalPresentationCustom 这两种模式;
+4. UICollectionViewController 的布局转场：仅限于 UICollectionViewController 与 UINavigationController 结合的转场方式，与上面三种都有点不同，不过实现很简单，[可直接查看这里](#Chapter4)。
+
+官方的支持包含了 iOS 中的大部分转场方式，还有一种自定义容器中的转场并没有得到系统的直接支持，不过借助协议这种灵活的方式，我们依然能够实现对自定义容器控制器转场的定制，在压轴环节我们将实现这一点。
+
+以上前三种转场都需要转场代理和动画控制器(见下节)的帮助才能实现自定义转场动画，而触发的方式分为三种：代码里调用相关动作的方法，Segue 以及，对于上面两种容器 VC，在 UINavigationBar 和 UITabBar 上的相关 Item 的点击操作。
+
+**相关动作方法**
+
+UINavigationController 中所有修改其`viewControllers`栈中 VC 的方法都可以自定义转场动画：
+
+    //我们使用的最广泛的 push 和 pop 方法
+    func pushViewController(_ viewController: UIViewController, animated animated: Bool)
+    func popViewControllerAnimated(_ animated: Bool) -> UIViewController?
+    //不怎么常用的 pop 方法
+    func popToRootViewControllerAnimated(_ animated: Bool) -> [UIViewController]?
+    func popToRootViewControllerAnimated(_ animated: Bool) -> [UIViewController]?
+    //这个方法有有点特别，是对 VC 栈的整体更新，开启动画后的执行比较复杂，具体参考文档说明。不建议在这种情况下开启转场动画。
+    func setViewControllers(_ viewControllers: [UIViewController], animated animated: Bool)
+UITabBarController 下没什么特别的：
+
+    //注意传递的参数必须是其下的子 VC
+    unowned(unsafe) var selectedViewController: UIViewController?
+    var selectedIndex: Int
+    //和上面类似的整体更新
+    func setViewControllers(_ viewControllers: [UIViewController]?, animated animated: Bool)
+Modal 转场：
+    
+    // Presentation 转场
+    func presentViewController(_ viewControllerToPresent: UIViewController, animated flag: Bool, completion completion: (() -> Void)?)
+    // Dismissal 转场
+    func dismissViewControllerAnimated(_ flag: Bool, completion completion: (() -> Void)?)
+
+**Segue**
+
+在 storyboard 里设置 segue有两种方式：Button to VC，这种在点击 Button 的时候触发转场；VC to VC，这种需要在代码中调用`performSegueWithIdentifier:sender:`。`prepareForSegue:sender:`方法是在转场发生前修改转场参数的最后机会。这点对于 Modal 转场比较重要，因为在 storyboard 里 Modal 转场的 Segue 类型不支持选择 Custom 模式，使用 segue 方式触发时必须在`prepareForSegue:sender:`里修改模式。
+
+
+**iOS 8 的变化**
+
+iOS 8 引入了适应性布局，由此添加了两种新的方式来显示一个视图控制器：
+
+    func showViewController(_ vc: UIViewController, sender sender: AnyObject?)
+    func showDetailViewController(_ vc: UIViewController, sender sender: AnyObject?)
+这两个方法咋看上去是给 UISplitViewController 用的，在 storyboard 里 segue 的候选模式里，直接给出了`Show(e.g. Push)`和`Show Detail(e.g. Replace)`这样的提示，以至于我之前一直对这两个 segue 有误解。实际上这两个方法智能判断当前的显示环境来决定如何显示，iOS 8 想统一显示视图控制器的方式，不过引入这两个方法增加了使用的复杂性，来看看这两个方法的使用规则。
+
+这两个方法在 UISplitViewController 上的确是按名字显示的那样去工作的，而在本文关注的控制器上是这样工作的：
+
+|    | ViewController | NavigationController | TabBarController |  
+| ---|---|---|---|
+|showViewController:sender:      |Presentation|Push|Presentation(by self)|
+|showDetailViewController:sender:|Presentation|Presentation(by self)|Presentation(by self)|
+
+UINavigationController 重写了`showViewController:sender:`而执行 push 操作，上面的`by self`意思是用容器 VC 本身而非其下子 VC 去执行 presentation。这两个方法的行为可以通过重写来改变。
+
+当非容器类 VC 内嵌在这两种容器 VC 里时，会通过最近的容器 VC 来执行：
+
+|    | VC in NavigationController | VC in TabBarController |  
+| ---|---|---|---|
+|showViewController:sender:      |Push(by NavigationController)|Presentation(by TabBarController)|
+|showDetailViewController:sender:|Presentation(by NavigationController)|Presentation(by TabBarController)|
+
 <a name="Chapter1"/>
 <h2 id="Chapter1">Transition 解释</h2>
 
@@ -66,14 +135,6 @@
 
 转场过程中，作为容器的父 VC 维护着多个子 VC，但在视图结构上，只保留一个子 VC 的视图，所以转场的本质是下一场景(子 VC)的视图替换当前场景(子 VC)的视图以及相应的控制器(子 VC)的替换，表现为当前视图消失和下一视图出现，基于此进行动画，动画的方式非常多，所以限制最终呈现的效果就只有你的想象力了。图中的 Parent VC 可替换为 UIViewController, UITabbarController 或 UINavigationController 中的任何一种。
 
-目前为止，官方支持以下几种方式的自定义转场：
-
-1. 在 UINavigationController 中 push 和 pop;
-2. 在 UITabBarController 中切换 Tab;
-3. Modal 转场：presentation 和 dismissal，俗称视图控制器的模态显示和消失，仅限于`modalPresentationStyle`属性为 UIModalPresentationFullScreen 或 UIModalPresentationCustom 这两种模式;
-4. UICollectionViewController 的布局转场：UICollectionViewController 与 UINavigationController 结合的转场方式，实现很简单。
-
-官方的支持包含了 iOS 中的大部分转场方式，还有一种自定义容器中的转场并没有得到系统的直接支持，不过借助协议这种灵活的方式，我们依然能够实现对自定义容器控制器转场的定制，在压轴环节我们将实现这一点。
 
 iOS 7 以协议的方式开放了自定义转场的 API，协议的好处是不再拘泥于具体的某个类，只要是遵守该协议的对象都能参与转场，非常灵活。转场协议由5种协议组成，在实际中只需要我们提供其中的两个或三个便能实现绝大部分的转场动画：
 
@@ -106,6 +167,8 @@ iOS 7 以协议的方式开放了自定义转场的 API，协议的好处是不�
 可在转场动画发生的同时并行执行其他的动画，其作用与其说协调不如说辅助，主要在 Modal 转场和交互转场取消时使用，其他时候很少用到；遵守[`<UIViewControllerTransitionCoordinator>`](https://developer.apple.com/library/ios/documentation/UIKit/Reference/UIViewControllerTransitionCoordinator_Protocol/index.html#//apple_ref/doc/uid/TP40013295)协议；由 UIKit 在转场时生成，UIViewController 在 iOS 7 中新增了方法`transitionCoordinator()`返回一个遵守该协议的对象，且该方法只在该控制器处于转场过程中才返回一个此类对象，不参与转场时返回 nil。
 
 总结下，5个协议只需要我们操心3个；实现一个最低限度可用的转场动画，我们只需要提供上面五个组件里的两个：转场代理和动画控制器即可，还有一个转场环境是必需的，不过这由系统提供；当进一步实现交互转场时，还需要我们提供交互控制器，也有现成的类供我们使用。
+
+
 
 <a name="Chapter2"/>
 <h2 id="Chapter2">阶段一：非交互转场</h2>
@@ -213,9 +276,9 @@ Slide 动画控制器的核心代码：
 **注意上面的代码有2处标记，是动画控制器必须完成的：**
 
 1. 将 toView 添加到容器视图中，使得 toView 在屏幕上显示( Modal 转场中此点稍有不同，下一节细述)，也不必非得是`addSubview:`，某些场合你可能需要调整 fromView 和 toView 的显示顺序，总之将之加入到 containerView 里就行了；
-2. 动画结束后正确地结束转场过程。转场的结果有两种：完成或取消。非交互转场的结果只有完成一种情况，不过交互式转场需要考虑取消的情况。如何结束取决于转场的进度，通过`transitionWasCancelled()`方法来获取转场的状态，使用`completeTransition:`来完成或取消转场。
+2. 动画结束后正确地结束转场过程。转场的结果有两种：完成或取消。非交互转场的结果只有完成一种情况，不过交互式转场需要考虑取消的情况。如何结束取决于转场的进度，通过`transitionWasCancelled()`方法来获取转场的结果，然后使用`completeTransition:`来通知系统转场过程结束，这个方法会检查动画控制器是否实现了`animationEnded:`方法，如果有，则调用该方法。
 
-至此，你已经能够搞定任何动画控制器中转场的部分了，无论转场动画是简单的还是超级复杂的，是的，就这么简单的事情，没有任何高深的东西了。转场结束后，fromView 会从视图结构中移除，UIKit 自动替我们做了这事，你也可以手动处理提前将 fromView 移除，这完全取决于你。
+至此，你已经能够搞定任何动画控制器中转场的部分了，无论转场动画是简单的还是超级复杂的，是的，就这么简单，没有任何高深的东西了。转场结束后，fromView 会从视图结构中移除，UIKit 自动替我们做了这事，你也可以手动处理提前将 fromView 移除，这完全取决于你。虽然这个动画控制器实现的动画非常简单，但此刻我们已经替换掉了系统提供的默认转场动画。
 
 以上的代码是常规的实现手法，这里还有另外一条更简单的路：`UIView`的类方法
 
@@ -241,28 +304,28 @@ Slide 动画控制器的核心代码：
 
 事先声明：尽管 Modal 转场和上面两种容器 VC 的转场在控制器结构以及视图结构都有点差别，但是在代码里实现转场时，差异非常小，仅有一处地方需要注意。所以，本节也可以直奔末尾，记住结论就好。
 
-上一节里两种容器 VC 的转场里，fromVC 和 toVC 都是代理了转场功能的容器 VC 的子 VC，而在 Modal 转场里并非这样的关系，fromVC(presentingVC) present toVC(presentedVC)，前者为后者提供显示的环境。两类转场的视图结构差异如下：
+上一节里两种容器 VC 的转场里，fromVC 和 toVC 都是其子 VC，而在 Modal 转场里并非这样的关系，fromVC(presentingVC) present toVC(presentedVC)，前者为后者提供显示的环境。两类转场的视图结构差异如下：
 
 ![ContainerVC VS Modal](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/ContainerVC%20VS%20Modal.png?raw=true)
 
-两者的最大不同是 Modal 转场里 presentingView(在 presentation 转场里是 fromView 的角色)与 containerView 是同层次的视图，而容器类转场里 fromView 和 toView 是 containerView 的子层次的视图。
-
 转场前后可以在控制台打印出它们的视图控制器结构以及视图结构观察变化情况，不熟悉相关命令的话推荐使用 [chisel](https://github.com/facebook/chisel) 工具，而使用 Xcode 的 ViewDebugging 功能可以直观地查看应用的视图结构。如果你对转场中 containerView 这个角色感兴趣，可以通过上面的方法来查看。
 
-两个容器 VC 的转场中，屏幕内容从子 VC 的视图转换到另外一个子 VC 的视图，其根视图并未参与转场；Modal 转场中，以 presentation 为例，转场发起者 presentingVC 的根视图 presentingView 也就是 fromView 参与了转场。Modal 转场中 fromView 参与转场带来了另外一个不同点是：转场结束后 fromView 可能依然可见，UIModalPresentationPageSheet 模式的 Modal 转场就是这样。容器 VC 的转场结束后 fromView 会被主动移出视图结构，这是可预见的结果，我们也可以在转场结束前手动移除；而 Modal 转场中，presentation 结束后 presentingView(fromView) 并未主动被从视图结构中移除。准确来说，是 UIModalPresentationCustom 这种模式下的 Modal 转场结束时 fromView 并未从视图结构中移除；UIModalPresentationFullScreen 模式的 Modal 转场结束后 fromView 依然主动被从视图结构中移除了。这种差异导致在处理 dismissal 转场的时候很容易出现问题，没有意识到这个不同点的话出错时就会毫无头绪。
+容器类 VC 的转场里 fromView 和 toView 是 containerView 的子层次的视图，而 Modal 转场里 presentingView 与 containerView 是同层次的视图，只有 presentedView 是 containerView 的子层次视图。
+
+这种视图结构上的差异与 Modal 转场的另外一个不同点是相契合的：转场结束后 fromView 可能依然可见，比如 UIModalPresentationPageSheet 模式的 Modal 转场就是这样。容器 VC 的转场结束后 fromView 会被主动移出视图结构，这是可预见的结果，我们也可以在转场结束前手动移除；而 Modal 转场中，presentation 结束后 presentingView(fromView) 并未主动被从视图结构中移除。准确来说，在我们可自定义的两种模式里，UIModalPresentationCustom 模式(以下简称 Custom 模式)下 Modal 转场结束时 fromView 并未从视图结构中移除；UIModalPresentationFullScreen 模式(以下简称 FullScreen 模式)的 Modal 转场结束后 fromView 依然主动被从视图结构中移除了。这种差异导致在处理 dismissal 转场的时候很容易出现问题，没有意识到这个不同点的话出错时就会毫无头绪。
 
 来看看 dismissal 转场时的场景：
 
-1. UIModalPresentationFullScreen 模式：presentation 后，presentingView 被主动移出视图结构，在 dismissal 中 presentingView 是 toView 的角色，dismissal 结束后 UIKit 会自动将其恢复到原来的视图结构里。不过，在 dismissal 转场中想对其添加动画怎么办呢？而 presentingView 又不是 containerView 的子视图，dismissal 开始时 presentingView 也没有出现在屏幕上。实际上，你按照容器类 VC 转场里动画控制器里那样做也没有问题，就是将其加入 containerView 并添加动画。不用担心，转场结束后，UIKit 会自动将其放置到正确的位置上。所以，虽然背后的机制不一样，但这个模式下的 Modal 转场和容器类 VC 的转场的动画控制器的代码可以通用，你不必记住背后的差异。
-2. UIModalPresentationCustom 模式：在 presentation 后，fromView(presentingView) 未被移出视图结构，在 dismissal 中，注意不要像其他转场中那样将 toView(presentingView) 加入 containerView 中，否则本来可见的 presentingView 将会被移除出自身所处的视图结构消失不见。如果你在使用 Custom 模式时没有注意到这点，就很容易掉进这个陷阱而很难察觉问题所在，这个问题曾困扰了我一天。
+1. FullScreen 模式：presentation 结束后，presentingView 被主动移出视图结构，不过，在 dismissal 转场中希望其出现在屏幕上并且在对其添加动画怎么办呢？实际上，你按照容器类 VC 转场里动画控制器里那样做也没有问题，就是将其加入 containerView 并添加动画。不用担心，转场结束后，UIKit 会自动将其恢复到原来的位置。虽然背后的机制不一样，但这个模式下的 Modal 转场和容器类 VC 的转场的动画控制器的代码可以通用，你不必记住背后的差异。
+2. Custom 模式：presentation 结束后，presentingView(fromView) 未被主动移出视图结构，在 dismissal 中，注意不要像其他转场中那样将 presentingView(toView) 加入 containerView 中，否则 dismissal 结束后本来可见的 presentingView 将会随着 containerView 一起被移除。如果你在 Custom 模式下没有注意到这点，很容易出现黑屏之类的现象而不知道问题所在。
 
 对于 Custom 模式，我们可以参照其他转场里的处理规则来打理：presentation 转场结束前手动将 fromView(presentingView) 移出它的视图结构，并用一个变量来维护 presentingView 的父视图，以便在 dismissal 转场中恢复；在 dismissal 转场中，presentingView 的角色由原来的 fromView 切换成了 toView，我们再将其重新恢复它原来的视图结构中。测试表明这样做是可行的。但是这样一来，在实现上，需要动画控制器用一个变量来保存 presentingView 的父视图以便在 dismissal 转场中恢复，第三方的动画控制器必须为此改造。显然，这样的代价是无法接受的。为何 FullScreen 模式的 dismissal 转场里就可以任性地将 presentingView 加入到 containerView 里呢？因为 UIKit 知道 presentingView 的视图结构，即使强行将其从原来的视图结构迁移到 containerView，事后将其恢复到正确的位置也是很容易的事情。
 
 由于以上的区别导致实现交互化的时候在 Custom 模式下无法控制转场过程中添加到 presentingView 上面的动画。解决手段请看[特殊的 Modal 转场交互化](#Chapter3.3)一节。
 
-**结论**：经过上面的尝试，建议是，不要干涉官方对 Modal 转场的处理，我们去适应它。**在 Custom 模式下的 dismissal 转场中不要像其他的转场那样将 toView(presentingView) 加入 containerView，否则 presentingView 将消失不见，而应用则也很可能假死。FullScreen 模式下与前面的容器类 VC 转场无异**。
+**结论**：不要干涉官方对 Modal 转场的处理，我们去适应它。**在 Custom 模式下的 dismissal 转场中不要像其他的转场那样将 toView(presentingView) 加入 containerView，否则 presentingView 将消失不见，而应用则也很可能假死。而 FullScreen 模式下可以使用与前面的容器类 VC 转场同样的代码**。因此，上一节里示范的 Slide 动画控制器不适合在 Custom 模式下使用，放心好了，Demo 里适配好了，具体的处理措施，请看下一节的处理。
 
-iOS 8 为`<UIViewControllerContextTransitioning>`协议添加了`viewForKey:`方法以方便获取 fromView 和 toView，但是在 Modal 转场里要注意，Custom 模式下，presentingView 并不受 containerView 管理，这时通过`viewForKey:`方法来获取 presentingView 得到的是 nil，必须通过`viewControllerForKey:`得到 presentingVC 后来获取。因此在 Modal 转场中，较稳妥的方法是从 fromVC 和 toVC 中获取 fromView 和 toView。
+iOS 8 为`<UIViewControllerContextTransitioning>`协议添加了`viewForKey:`方法以方便获取 fromView 和 toView，但是在 Modal 转场里要注意，presentingView 并非 containerView 的子视图，这时通过`viewForKey:`方法来获取 presentingView 得到的是 nil，必须通过`viewControllerForKey:`得到 presentingVC 后来获取。因此在 Modal 转场中，较稳妥的方法是从 fromVC 和 toVC 中获取 fromView 和 toView。
 
 <a name="Chapter2.3.2"/> 
 <h4 id="Chapter2.3.2">Modal 转场实践</h4>
@@ -322,6 +385,24 @@ Modal 转场开放自定义功能后最令人感兴趣的是定制 presentedView
         }
     }
 
+Modal 转场在 Custom 模式下必须区分 presentation 和 dismissal 转场，而在 FullScreen 模式下可以不用这么做，因为 UIKit 会在 dismissal 转场结束后自动将 presentingView 放置到原来的位置。
+
+在 Demo 里，Slide 动画控制器里适配所有类型的转场是这样处理的：
+    
+    switch transitionType{
+        case .ModalTransition(let operation):
+            switch operation{
+                case .Presentation: containerView.addSubview(toView)
+                case .Dismissal: break
+            }
+        default: containerView.addSubview(toView)
+    }
+
+转场环境对象本身也提供了`presentationStyle()`方法来查询 Modal 转场的类型，在一般通用型的动画控制器里可以这样处理：
+
+    if !(transitionContext.presentationStyle() == .Custom && fromVC.isBeingDismissed()){
+        containerView.addSubview(toView)
+    }
 
 前面容器 VC 的转场里提到可以使用`UIView`的类方法`transitionFromView:toView:duration:options:completion:`在`animateTransition:`方法中来执行子视图的转换，Modal 转场里，fromView 和 toView 并非同一容器视图下同层次的子视图，该方法并不适用。不过经测试，该方法在 Custom 模式下工作正常，FullScreen 模式有点不兼容。由于在 Modal 转场支持两种模式，为避免混淆建议不要使用该方法来转换视图。
 
@@ -331,7 +412,7 @@ Modal 转场开放自定义功能后最令人感兴趣的是定制 presentedView
 <a name="Chapter2.3.3"/> 
 <h4 id="Chapter2.3.3">iOS 8的改进：UIPresentationController</h4>
 
-iOS 8 针对分辨率日益分裂的 iOS 设备带来了新的适应性布局方案，以往有些专为在 iPad 上设计的控制器也能在 iPhone 上使用了，一个大变化是在视图控制器的(模态)显示过程，包括转场过程，引入了`UIPresentationController`类，该类接管了 UIViewController 的显示过程，为其提供转场和视图管理支持。在 iOS 8.0 以上的系统里，你可以在 Presentation 转场结束后打印视图控制器的结构，会发现 presentedVC 是由一个`UIPresentationController`对象来显示的，查看视图结构也能看到 presentedView 是 UIView 私有子类的`UITtansitionView`的子视图，这就是前面 containerView 的真面目(剧透了)。
+iOS 8 针对分辨率日益分裂的 iOS 设备带来了新的适应性布局方案，以往有些专为在 iPad 上设计的控制器也能在 iPhone 上使用了，一个大变化是在视图控制器的(模态)显示过程，包括转场过程，引入了`UIPresentationController`类，该类接管了 UIViewController 的显示过程，为其提供转场和视图管理支持。在 iOS 8.0 以上的系统里，你可以在 presentation 转场结束后打印视图控制器的结构，会发现 presentedVC 是由一个`UIPresentationController`对象来显示的，查看视图结构也能看到 presentedView 是 UIView 私有子类的`UITtansitionView`的子视图，这就是前面 containerView 的真面目(剧透了)。
 
 当 UIViewController 的`modalPresentationStyle`属性为`.Custom`时(不支持`.FullScreen`)，我们有机会通过控制器的转场代理提供`UIPresentationController`的子类对 Modal 转场进行进一步的定制。实际上该类也可以在`.FullScreen`模式下使用，但是会丢失由该类负责的动画，保险起见还是遵循官方的建议，只在`.Custom`模式下使用该类。官方对该类参与转场的流程和使用方法有非常详细的说明：[Creating Custom Presentations](https://developer.apple.com/library/ios/featuredarticles/ViewControllerPGforiPhoneOS/DefiningCustomPresentations.html#//apple_ref/doc/uid/TP40007457-CH25-SW1)。
 
@@ -462,7 +543,7 @@ iOS 8 带来了适应性布局，[`<UIContentContainer>`](https://developer.appl
 
     self.navigationController?.pushViewController(toVC, animated: true)//or
     self.navigationController?.popViewControllerAnimated(true)
-除了在代码中设置，也可以在 storyboard 中通过设置 segue 来开启转场动画。Demo 地址：[NavigationControllerTransition](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/NavigationControllerTransition)。
+Demo 地址：[NavigationControllerTransition](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/NavigationControllerTransition)。
 
 <a name="Chapter2.4.2"/> 
 <h4 id="Chapter2.4.2">UITabBarControllerDelegate</h4>
@@ -526,30 +607,6 @@ Modal 转场的代理由 presentedVC 的`transitioningDelegate`属性来提供�
 	
 Demo 地址：[CustomModalTransition](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/CustomModalTransition)。
 
-<a name="Chapter2.5"/> 
-<h3 id="Chapter2.5">触发转场的方法</h3>
-
-上一节里列举了一些触发转场的方法，但是最近发现我还遗漏了一部分。首先是`UINavigationController`，上面的内容只涉及了两种方法，实际上修改其`viewControllers`栈中 VC 的方法都可以实现转场动画，前提是你提供了转场代理和动画控制器。
-
-    //我们使用的最广泛的 push 和 pop 方法
-    func pushViewController(_ viewController: UIViewController, animated animated: Bool)
-    func popViewControllerAnimated(_ animated: Bool) -> UIViewController?
-    //不怎么常用的 pop 方法，同样可以触发转场
-    func popToRootViewControllerAnimated(_ animated: Bool) -> [UIViewController]?
-    func popToRootViewControllerAnimated(_ animated: Bool) -> [UIViewController]?
-    //这个方法有有点特别，是对 VC 栈的整体更新，开启动画后的执行比较复杂，具体参考文档说明。不建议在这种情况下使用转场动画。
-    func setViewControllers(_ viewControllers: [UIViewController], animated animated: Bool)
-
-其次是 iOS 8 带来的变化。Modal 转场里提到了适应性布局，起初认为这和转场这个话题没有多大关系，事实证明我错了。这里推荐大家阅读开头提到的官方文档 View Controller Programming Guide for iOS 里的 [Presenting and Transition](https://developer.apple.com/library/ios/featuredarticles/ViewControllerPGforiPhoneOS/PresentingaViewController.html#//apple_ref/doc/uid/TP40007457-CH14-SW1) 章节，这是最详尽的介绍转场方式的文章。
-
-iOS 8 引入了两种新的方式来显示一个视图控制器：
-
-    func showViewController(_ vc: UIViewController, sender sender: AnyObject?)
-    func showDetailViewController(_ vc: UIViewController, sender sender: AnyObject?)
-这两个方法智能判断当前的显示环境来决定如何显示，比如当前 VC 是内嵌在 `UINavigationController`内，那么调用这两个方法都实际上执行了 push 的操作；如果当前 VC 是处于`UISplitViewController`中，调用这两个方法则是替换当前 VC；如果当前 VC 没有内嵌在这两种容器 VC 里，调用这两个方法则是 Modal 显示。如果 VC 在这两种容器 VC 里，又想以 Modal 的方式显示其他 VC，就需要调用以往的
-`presentViewController:animated:completion:`方法或者重写这两种方法自己决定如何显示。在 storyboard 里 segue 的候选模式里，直接给出了`Show(e.g. Push)`和`Show Detail(e.g. Replace)`这样的提示，以至于我之前一直对这两个 segue 有误解。iOS 8 想统一显示视图控制器的方式，不过似乎接受度不高，因为以往的方法也能很好工作。
-
-使用这两种方法来和前面的转场协议和兼容的，用它们来替换 push 和 present 这两种显示方法时会和之前的转场一样。
 
 <a name="Chapter3"/> 
 <h2 id="Chapter3">阶段二：交互式转场</h2>
@@ -770,7 +827,7 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器：
 <a name="Chapter4"/> 
 <h2 id="Chapter4">插曲：UICollectionViewController 布局转场</h2>
 
-前面一直没有提到这种转场方式，与三大主流转场不同，布局转场只针对 CollectionViewController 搭配 NavigationController 的组合，且是作用于布局，而非视图。采用这种布局转场时，NavigationController 将会用布局变化的动画来替代 push 和 pop 的默认动画。苹果自家的照片应用中的「照片」Tab 页面使用了这个技术：在「年度-精选-时刻」几个时间模式间切换时，CollectionViewController 在 push 或 pop 时尽力维持在同一个元素的位置同时进行布局转换。
+与三大主流转场不同，布局转场只针对 CollectionViewController 搭配 NavigationController 的组合，且是作用于布局，而非视图。采用这种布局转场时，NavigationController 将会用布局变化的动画来替代 push 和 pop 的默认动画。苹果自家的照片应用中的「照片」Tab 页面使用了这个技术：在「年度-精选-时刻」几个时间模式间切换时，CollectionViewController 在 push 或 pop 时尽力维持在同一个元素的位置同时进行布局转换。
 
 布局转场的实现比三大主流转场要简单得多，只需要满足四个条件：NavigationController + CollectionViewController, 且要求后者都拥有相同数据源， 并且开启`useLayoutToLayoutNavigationTransitions`属性为真。
 
@@ -924,6 +981,6 @@ Demo 地址：[CustomContainerVCTransition](https://github.com/seedante/iOS-View
 
 关于 ViewController Transition 这个主题，我其实不愿意使用转场这个翻译，不过使用字面翻译控制器转换也不方便，而且由于 objccn.io 的影响，大家都在用这个翻译，为了统一我还是使用了这个翻译，还有 context，每次遇到这个词，大家都是翻译成上下文，我个人不喜欢这个翻译。老实说，我觉得大家交流技术时对于专业词汇还是尽量用英文表达，不容易出错。另外关于这个话题的延伸阅读，我还是推荐前言里提到的官方文档：[View Controller Programming Guide for iOS](https://developer.apple.com/library/ios/featuredarticles/ViewControllerPGforiPhoneOS/index.html#//apple_ref/doc/uid/TP40007457-CH2-SW1)。
 
-如心血来潮，请随意赞赏^_^。但是要在支付宝里加我好友，这让我很困扰，支付宝好友还是算了。希望你是出于文章写得好或者帮到你的原因给我打赏，而非其他，因为打赏要加我好友还是别打赏了。有问题，在[我的简书](http://www.jianshu.com/p/9333c5f983de)下留言就好，这是最有效的交流方式。
+如心血来潮，请随意赞赏^_^。但是要在支付宝里加我好友，这让我很困扰，支付宝好友还是算了。希望你是出于文章写得好或者帮到你的原因给我打赏，而非其他，因为打赏要加我好友还是算了。有问题，在[我的简书本文章页面](http://www.jianshu.com/p/9333c5f983de)下留言就好，这是最有效的交流方式。
 
 ![AlipayDonate](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/AlipayDonate.png?raw=true)
