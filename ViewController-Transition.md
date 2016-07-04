@@ -41,6 +41,7 @@
     * [特殊的 Modal 转场交互化](#Chapter3.3)
     * [封装交互控制器](#Chapter3.4)
     * [交互转场的限制](#Chapter3.5)
+    * [iOS 10 新特性: 全程交互控制](#Chapter3.6)
 * [插曲：UICollectionViewController 布局转场](#Chapter4)
 * [进阶](#Chapter5)
     * [案例分析](#Chapter5.1)
@@ -824,6 +825,100 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器：
 
 如果你希望制作多阶段动画，在某个动画结束后再执行另外一段动画，可以通过 UIView Block Animation 的 completion 闭包来实现动画链，或者是通过设定动画执行的延迟时间使得不同动画错分开来，但是交互转场不支持这两种形式。UIView 的 keyFrame Animation API 可以帮助你，通过在动画过程的不同时间节点添加关键帧动画就可以实现多阶段动画。我实现过一个这样的多阶段转场动画，Demo 在此：[CollectionViewAlbumTransition](https://github.com/seedante/SDECollectionViewAlbumTransition.git)。
 
+<a name="Chapter3.6"/> 
+<h3 id="Chapter3.6">iOS 10 新特性：全程交互控制</h3>
+
+在转场动画里，非交互转场与交互转场之间有着明显的界限：如果以交互转场开始，尽管在交互结束后会切换到非交互状态，但之后无法再次切换到交互状态，只能等待其结束；如果以非交互转场开始，在转场动画结束前是无法切换到交互控制状态的，只能等待其结束。上月的[WWDC 2016 Session 216: Advances in UIKit Animations and Transitions](https://developer.apple.com/videos/play/wwdc2016/216/) 介绍了 iOS 10 全新的动画 API，并将其引入了转场协议中，这使得非交互转场与交互转场之间的界限不再泾渭分明。
+
+让转场动画在非交互状态与交互状态之间自由切换很困难，[UIViewPropertyAnimator](https://developer.apple.com/reference/uikit/uiviewpropertyanimator) 类实现了需要的所有基础功能，使得难度降低了许多。在 session 的现场演示中，工程师大致展示了如何使用该类从头打造可全程在非交互与交互状态间自由切换的转场动画。实际上转场协议由于为了实现高度定制化，定义的方法是比较冗余的，iOS 10 对此基础上引入的新 API 使得略显臃肿的转场协议更加复杂，虽然在演示中添加的代码只有百来行，另一方面演示的转场动画本身也相对复杂，使得这一切看上去很非常复杂。转场协议引入的新 API 很繁琐，我就不贴出来了，在该 session 和[转场协议文档](https://developer.apple.com/reference/uikit/uiviewcontrolleranimatedtransitioning) 就能看到相关的变化了。
+
+Session 216 中工程师为了展示转场协议的新增的部分，特意实现了这些部分，事实上，如果你对`UIViewPropertyAnimator`类足够熟悉，在实现转场动画在非交互与交互状态之间自由切换的基础上，还可以大幅精简现有的转场协议体系：我们只需要实现转场代理以及动画控制，以及提供一个`UIViewPropertyAnimator`对象，就可以实现转场动画的全程交互控制，甚至不需交互控制器，总的代码量几乎没有增长。
+
+下面展示使用`UIViewPropertyAnimator`来实现 Push 和 Pop 过程的全程交互控制：不管转场动画是以交互转场还是非交互转场开始，你可以在转场动画结束前的任何时间，随意在非交互状态与交互状态之间切换。
+
+实现转场代理并提供动画控制器：
+
+    @available(iOS 10.0, *)
+    class SDENavigationDelegate: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
+       
+        // MARK: UINavigationControllerDelegate
+        func navigationController(_ navigationController: UINavigationController, animationControllerFor operation: UINavigationControllerOperation, from fromVC: UIViewController, to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+            self.operation = operation
+            return self
+        }
+    
+        // 提供一个 UIViewPropertyAnimator，由它来执行转场动画以及实现交互控制
+        var transitionAnimator: UIViewPropertyAnimator = UIViewPropertyAnimator(duration: 1, curve: .easeOut, animations: nil)
+            
+         // MARK: UIViewControllerAnimatedTransitioning
+        func transitionDuration(_ transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval {
+            return duration
+        }
+    
+        func animateTransition(_ transitionContext: UIViewControllerContextTransitioning){
+            /*从 transitionContext 获取参与转场的视图*/        
+            transitionAnimator.addAnimations({
+                /*简单的位移动画*/
+            })
+        
+            transitionAnimator.addCompletion({ position in
+                let completed = position == .end ? true : false //根据动画结束的位置判断转场动画已经完成还是取消了
+                transitionContext.completeTransition(completed)
+            })
+            transitionAnimator.startAnimation() //UIViewPropertyAnimator 需要手动启动
+        }
+     }
+     
+ 在转场动画结束前的任何时刻点击视图逆转动画：
+     
+    func handleTap(gesture: UITapGestureRecognizer){
+        let animator = navigationDelegate.transitionAnimator //获取转场代理中的 animator
+        switch gesture.state {
+        case .ended, .cancelled:
+            switch animator.state {
+            case .active:
+                //逆转转场动画
+                animator.pauseAnimation() //暂停动画
+                animator.isReversed = !(animator.isReversed) //置反动画方向
+                animator.startAnimation() //继续动画
+            default:break
+            }
+        default:break
+        }
+    }
+在转场动画前的任何时刻滑动视图来控制转场过程：
+
+    func handlePan(gesture: UIPanGestureRecognizer){
+        let animator = navigationDelegate.transitionAnimator
+        switch gesture.state{
+        case .began:
+            //没有转场发生，启动转场，此次转场以交互状态开始。
+            if animator.isRunning == false{
+				/*执行 push 或 pop 操作*/
+            }else{//有转场正在进行，暂停动画。
+                animator.pauseAnimation()
+           }
+        case .changed:
+            if animator.isRunning{//此次转场以交互状态开始，先暂停
+                animator.pauseAnimation() 
+            }else if animator.state == .active{//根据手势位置更新转场动画进度
+                animator.fractionComplete = ...
+            }
+        case .cancelled, .ended:
+            if animator.state == .active{
+                if animator.fractionComplete < 0.3{
+                    animator.isReversed = true //根据当前进度判断是否取消转场：让动画返回起始位置
+                }
+                //以手指离开屏幕的速度继续执行剩下的转场动画，保证动画的流畅
+                animator.continueAnimation(withTimingParameters: UISpringTimingParameters(dampingRatio: 0.9, initialVelocity: initialVelocity), durationFactor: 0)
+            }
+        default: break
+        }
+    }
+
+Demo 地址：[iOS10PushPop](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/iOS10PushPop)。
+
+
 <a name="Chapter4"/> 
 <h2 id="Chapter4">插曲：UICollectionViewController 布局转场</h2>
 
@@ -981,6 +1076,6 @@ Demo 地址：[CustomContainerVCTransition](https://github.com/seedante/iOS-View
 
 关于 ViewController Transition 这个主题，我其实不愿意使用转场这个翻译，不过使用字面翻译控制器转换也不方便，而且由于 objccn.io 的影响，大家都在用这个翻译，为了统一我还是使用了这个翻译，还有 context，每次遇到这个词，大家都是翻译成上下文，我个人不喜欢这个翻译。老实说，我觉得大家交流技术时对于专业词汇还是尽量用英文表达，不容易出错。另外关于这个话题的延伸阅读，我还是推荐前言里提到的官方文档：[View Controller Programming Guide for iOS](https://developer.apple.com/library/ios/featuredarticles/ViewControllerPGforiPhoneOS/index.html#//apple_ref/doc/uid/TP40007457-CH2-SW1)。
 
-如心血来潮，请随意赞赏^_^。但是要在支付宝里加我好友，这让我很困扰，支付宝好友还是算了。希望你是出于文章写得好或者帮到你的原因给我打赏，而非其他，因为打赏要加我好友还是算了。有问题，在[我的简书本文章页面](http://www.jianshu.com/p/9333c5f983de)下留言就好，这是最有效的交流方式。
+如心血来潮，请随意赞赏^_^。但是要在支付宝里加我好友，这让我很困扰，支付宝好友还是算了。希望你是出于文章写得好或者帮到你的原因给我打赏，而非其他，因为打赏要加我好友还是算了。有问题，在[我的简书的本文章页面](http://www.jianshu.com/p/9333c5f983de)下留言就好，这是最有效的交流方式。
 
 ![AlipayDonate](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/AlipayDonate.png?raw=true)
