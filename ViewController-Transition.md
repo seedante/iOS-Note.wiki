@@ -74,7 +74,7 @@
 1. 在 UINavigationController 中 push 和 pop;
 2. 在 UITabBarController 中切换 Tab;
 3. Modal 转场：presentation 和 dismissal，俗称视图控制器的模态显示和消失，仅限于`modalPresentationStyle`属性为 UIModalPresentationFullScreen 或 UIModalPresentationCustom 这两种模式;
-4. UICollectionViewController 的布局转场：仅限于 UICollectionViewController 与 UINavigationController 结合的转场方式，与上面三种都有点不同，不过实现很简单，[可直接查看这里](#Chapter4)。
+4. UICollectionViewController 的布局转场：仅限于 UICollectionViewController 与 UINavigationController 结合的转场方式，与上面三种都有点不同，不过实现很简单，[可跳转至该链接查看](https://github.com/seedante/iOS-Note/wiki/View-Controller-Transition-PartIII#Chapter4)。
 
 官方的支持包含了 iOS 中的大部分转场方式，还有一种自定义容器中的转场并没有得到系统的直接支持，不过借助协议这种灵活的方式，我们依然能够实现对自定义容器控制器转场的定制，在压轴环节我们将实现这一点。
 
