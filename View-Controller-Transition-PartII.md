@@ -1,3 +1,47 @@
+本文为第二部分。
+
+第一部分：[PartI Link](https://github.com/seedante/iOS-Note/wiki/ViewController-Transition)(以下目录无法跳转，请点击该链接查看内容)
+
+* [前奏：触发转场的方式](#Chapter0)
+* [Transition 解释](#Chapter1)
+* [阶段一：非交互转场](#Chapter2)
+    * [动画控制器协议](#Chapter2.1)
+    * [动画控制器实现](#Chapter2.2)
+    * [特殊的 Modal 转场](#Chapter2.3)
+        * [Modal 转场的差异](#Chapter2.3.1)
+        * [Modal 转场实践](#Chapter2.3.2)
+        * [iOS 8 的改进：UIPresentationController](#Chapter2.3.3)
+    * [转场代理](#Chapter2.4)
+
+本部分的目录：
+
+* [阶段二：交互式转场](#Chapter3)
+    * [实现交互化](#Chapter3.1) 
+    * [Transition Coordinator](#Chapter3.2)
+    * [特殊的 Modal 转场交互化](#Chapter3.3)
+    * [封装交互控制器](#Chapter3.4)
+    * [交互转场的限制](#Chapter3.5)
+    * [iOS 10 新特性: 全程交互控制](#Chapter3.6)
+
+第三部分：[PartIII Link](https://github.com/seedante/iOS-Note/wiki/View-Controller-Transition-PartIII)(以下目录无法跳转，请点击该链接查看内容)
+
+* [插曲：UICollectionViewController 布局转场](#Chapter4)
+* [进阶](#Chapter5)
+    * [案例分析](#Chapter5.1)
+        * [子元素动画](#Chapter5.1.1)
+        * [Mask 动画](#Chapter5.1.2)
+        * [高性能动画框架](#Chapter5.1.3)
+    * [自定义容器控制器转场](#Chapter5.2)
+        * [实现分析](#Chapter5.2)
+        * [协议补完](#Chapter5.2)
+        * [交互控制](#Chapter5.2)
+            * [动画控制和 CAMediaTiming 协议](#Chapter5.2) 
+            * [取消转场](#Chapter5.2)
+            * [最后的封装](#Chapter5.2)
+* [尾声：转场动画的设计](#Chapter6)
+* [版权申明以及其他](#Chapter7)
+
+
 <a name="Chapter3"/> 
 <h2 id="Chapter3">阶段二：交互式转场</h2>
 
@@ -306,3 +350,21 @@ Session 216 中工程师为了展示转场协议的新增的部分，特意实�
     }
 
 Demo 地址：[iOS10PushPop](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/iOS10PushPop)。
+
+本文第一部分：[转场机制、非交互转场](https://github.com/seedante/iOS-Note/wiki/ViewController-Transition)
+
+本文第三部分：[案例分析、自定义容器控制器转场](https://github.com/seedante/iOS-Note/wiki/View-Controller-Transition-PartIII)
+
+
+<a name="Chapter7"/> 
+<h2 id="Chapter7">版权申明以及其他</h2>
+
+版权申明：我已将本文在微信公众平台的发表权「独家代理」给 iOS 开发（iOSDevTips）微信公共帐号。扫码关注「iOS 开发」：
+
+![二维码](http://blog.devtang.com/images/weixin-qr.jpg)
+
+关于 ViewController Transition 这个主题，我其实不愿意使用转场这个翻译，不过使用字面翻译控制器转换也不方便，而且由于 objccn.io 的影响，大家都在用这个翻译，为了统一我还是使用了这个翻译，还有 context，每次遇到这个词，大家都是翻译成上下文，我个人不喜欢这个翻译。老实说，我觉得大家交流技术时对于专业词汇还是尽量用英文表达，不容易出错。另外关于这个话题的延伸阅读，我还是推荐前言里提到的官方文档：[View Controller Programming Guide for iOS](https://developer.apple.com/library/ios/featuredarticles/ViewControllerPGforiPhoneOS/index.html#//apple_ref/doc/uid/TP40007457-CH2-SW1)。
+
+如心血来潮，请随意赞赏^_^。但是要在支付宝里加我好友，这让我很困扰，支付宝好友还是算了。希望你是出于文章写得好或者帮到你的原因给我打赏，而非其他，因为打赏要加我好友还是算了。有问题，在[我的简书的本文章页面](http://www.jianshu.com/p/9333c5f983de)下留言就好，这是最有效的交流方式。
+
+![AlipayDonate](https://github.com/seedante/iOS-ViewController-Transition-Demo/blob/master/Figures/AlipayDonate.png?raw=true)
