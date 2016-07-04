@@ -1,4 +1,6 @@
-本文为第二部分。
+本文为全篇第二部分。
+
+**全篇目录**：
 
 第一部分：[PartI Link](https://github.com/seedante/iOS-Note/wiki/ViewController-Transition)(以下目录无法跳转，请点击该链接查看内容)
 
