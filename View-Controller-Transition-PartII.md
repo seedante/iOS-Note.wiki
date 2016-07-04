@@ -132,7 +132,7 @@ TabBarController 的实现类似，Modal 转场代理分别为 presentation 和 
 
 交互转场的流程就是三处数字标记的代码。不管是什么交互方式，使用什么转场方式，都是在使用这三个方法控制转场的进度。**对于交互式转场，交互手段只是表现形式，本质是驱动转场进程。**很希望能够看到更新颖的交互手法，比如通过点击页面不同区域来控制一套复杂的流程动画。
 
-TabBarController 的 Demo 中也实现了滑动切换 Tab 页面，代码是类似的，就不占篇幅了；示范的 Modal 转场我没有为之实现交互控制，原因也提到过了，没有比较合乎操作直觉的交互手段，不过真要为其添加交互控制，代码和上面是类似的。[修正]由于我没有为本文 Modal 转场的示例实现交互控制，而且没有对 presentingView 添加动画，因此漏掉了一个大坑。这个坑就是在 Custom 模式下交互控制无法控制 presentingView 上的动画，感谢简书@1269 发现并找到了解决办法。此大坑请看[特殊的 Modal 转场交互化](#Chapter3.3)。
+TabBarController 的 Demo 中也实现了滑动切换 Tab 页面，代码是类似的，就不占篇幅了；示范的 Modal 转场我没有为之实现交互控制，原因也提到过了，没有比较合乎操作直觉的交互手段，不过真要为其添加交互控制，代码和上面是类似的。[修正]由于我没有为本文 Modal 转场的示例实现交互控制，而且没有对 presentingView 添加动画，因此漏掉了一个大坑。这个坑就是在 Custom 模式下交互控制无法控制 presentingView 上的动画，感谢简书用户@1269 发现并找到了解决办法。此大坑请看[特殊的 Modal 转场交互化](#Chapter3.3)。
 
 到此为止，一个完整的交互转场动画就完成了，在转场代理中提供一个`UIPercentDrivenInteractiveTransition`实例对象外加实现手势的响应办法就够了，这里不涉及任何动画。
 
@@ -265,9 +265,9 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器：
 
 在转场动画里，非交互转场与交互转场之间有着明显的界限：如果以交互转场开始，尽管在交互结束后会切换到非交互状态，但之后无法再次切换到交互状态，只能等待其结束；如果以非交互转场开始，在转场动画结束前是无法切换到交互控制状态的，只能等待其结束。上月的[WWDC 2016 Session 216: Advances in UIKit Animations and Transitions](https://developer.apple.com/videos/play/wwdc2016/216/) 介绍了 iOS 10 全新的动画 API，并将其引入了转场协议中，这使得非交互转场与交互转场之间的界限不再泾渭分明。
 
-让转场动画在非交互状态与交互状态之间自由切换很困难，[UIViewPropertyAnimator](https://developer.apple.com/reference/uikit/uiviewpropertyanimator) 类实现了需要的所有基础功能，使得难度降低了许多。在 session 的现场演示中，工程师大致展示了如何使用该类从头打造可全程在非交互与交互状态间自由切换的转场动画。实际上转场协议由于为了实现高度定制化，定义的方法是比较冗余的，iOS 10 对此基础上引入的新 API 使得略显臃肿的转场协议更加复杂，虽然在演示中添加的代码只有百来行，另一方面演示的转场动画本身也相对复杂，使得这一切看上去很非常复杂。转场协议引入的新 API 很繁琐，我就不贴出来了，在该 session 和[转场协议文档](https://developer.apple.com/reference/uikit/uiviewcontrolleranimatedtransitioning) 就能看到相关的变化了。
+让转场动画在非交互状态与交互状态之间自由切换很困难，[UIViewPropertyAnimator](https://developer.apple.com/reference/uikit/uiviewpropertyanimator) 类实现了需要的所有基础功能，使得难度降低了许多。在 session 的现场演示中，工程师大致展示了如何使用该类从头打造可全程在非交互与交互状态间自由切换的转场动画。实际上转场协议由于为了实现高度定制化，定义的方法是比较冗余的，iOS 10 对此基础上引入的新 API 使得略显臃肿的转场协议更加复杂，虽然在演示中添加的代码只有百来行，另一方面演示的转场动画本身也相对复杂，使得这一切看上去很非常复杂。转场协议引入的新 API 很繁琐，我就不贴出来了，在该 session 和[转场协议文档](https://developer.apple.com/reference/uikit/uiviewcontrolleranimatedtransitioning)可以看到相关的变化。
 
-Session 216 中工程师为了展示转场协议的新增的部分，特意实现了这些部分，事实上，如果你对`UIViewPropertyAnimator`类足够熟悉，在实现转场动画在非交互与交互状态之间自由切换的基础上，还可以大幅精简现有的转场协议体系：我们只需要实现转场代理以及动画控制，以及提供一个`UIViewPropertyAnimator`对象，就可以实现转场动画的全程交互控制，甚至不需交互控制器，总的代码量几乎没有增长。
+Session 216 中工程师为了展示转场协议的新增部分，特意实现了这些部分，事实上，如果你对`UIViewPropertyAnimator`类足够熟悉，在实现转场动画在非交互与交互状态之间自由切换的基础上，还可以大幅精简现有的转场协议体系：我们只需要实现转场代理以及动画控制，以及提供一个`UIViewPropertyAnimator`对象，就可以实现转场动画的全程交互控制，甚至不需交互控制器，总的代码量几乎没有增长。
 
 下面展示使用`UIViewPropertyAnimator`来实现 Push 和 Pop 过程的全程交互控制：不管转场动画是以交互转场还是非交互转场开始，你可以在转场动画结束前的任何时间，随意在非交互状态与交互状态之间切换。
 
