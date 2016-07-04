@@ -37,9 +37,8 @@
         * [Modal 转场实践](#Chapter2.3.2)
         * [iOS 8 的改进：UIPresentationController](#Chapter2.3.3)
     * [转场代理](#Chapter2.4)
-* [版权申明以及其他](#Chapter7)
 
-第二部分：[PartII Link](https://github.com/seedante/iOS-Note/wiki/View-Controller-Transition-PartII)
+第二部分：[PartII Link](https://github.com/seedante/iOS-Note/wiki/View-Controller-Transition-PartII)(以下目录无法跳转，请点击该链接查看内容)
 
 * [阶段二：交互式转场](#Chapter3)
     * [实现交互化](#Chapter3.1) 
@@ -48,9 +47,8 @@
     * [封装交互控制器](#Chapter3.4)
     * [交互转场的限制](#Chapter3.5)
     * [iOS 10 新特性: 全程交互控制](#Chapter3.6)
-* [版权申明以及其他](#Chapter7)
 
-第三部分：[PartIII Link](https://github.com/seedante/iOS-Note/wiki/View-Controller-Transition-PartIII)
+第三部分：[PartIII Link](https://github.com/seedante/iOS-Note/wiki/View-Controller-Transition-PartIII)(以下目录无法跳转，请点击该链接查看内容)
 
 * [插曲：UICollectionViewController 布局转场](#Chapter4)
 * [进阶](#Chapter5)
