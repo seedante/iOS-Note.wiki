@@ -1,6 +1,4 @@
-## 交互式动画
-
-不久前结束的 [WWDC 2016 Session 216: Advances in UIKit Animations and Transitions](https://developer.apple.com/videos/play/wwdc2016/216/) 介绍了 iOS 10 中引入的的新动画 API，让动画与交互无缝连接，这是「开发者的大事、大快所有人心的大好事」。两年前 objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)一文在探讨了这个话题，在观看这个 session 前我回顾了这篇文章和相关的 session，本文来总结下来 iOS 上交互动画的解决方案。
+不久前结束的 [WWDC 2016 Session 216: Advances in UIKit Animations and Transitions](https://developer.apple.com/videos/play/wwdc2016/216/) 介绍了 iOS 10 中引入的的新动画 API，让动画与交互无缝连接，这是「开发者的大事、大快所有人心的大好事」。两年前 objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)一文在探讨了这个话题，在观看这个 session 前我回顾了这篇文章和相关的 session，本文来探讨下来 iOS 上交互动画的解决方案。
 
 ###交互动画类型
 其实交互式动画在 iOS 系统里可以说是司空见惯的。在可交互动画的执行过程中交互手段(一切控制当前动画的手段，主要是手势)会随时切入动画过程，根据交互结束后是否更改了动画流程可以将交互动画分为两种：一种会更改动画流程，比如 UIScrollView 的滑动动画，如今看来很普通，在 iPhone 问世之初这个效果可是征服人们的一大利器，「乔布斯在第一次展示 iPhone 时，他特别指出当他给别人看了这个滑动例子，别人说的一句话: 当这个界面滑动的时候我就已经被征服了。」(出自「交互式动画」一文)，在这个滑动动画里每次手指在界面上滑动时，前一个滑动动画被中止，当手指离开屏幕后，添加一个新的滑动动画；另一种仅仅控制动画进度而不修改动画，典型代表是交互转场动画，除了带来便利的操作，惊艳的转场动画也是个有力的视觉征服利器。
@@ -30,7 +28,7 @@ objc.io 的两位作者使用了三种方法来实现这个交互动画，手法
 #### Animation to Gesture
 添加到 CALayer 上的动画在结束前如果被取消会造成视觉突变，比如在一个右移的动画结束前取消该动画就会造成如下所示的跳跃，从中途直接跳到了终点：
 
-![AnimationJump.mov.gif](http://upload-images.jianshu.io/upload_images/37334-4c0ae6d701737fb8.gif?imageMogr2/auto-orient/strip)
+![AnimationJump.gif](https://github.com/seedante/iOS-Note/blob/master/Animation/AnimationJump.gif?raw=true)
 
 因此交互动画首要解决的就是一个很知乎的问题：「如何优雅地中止运行中的动画而不造成画面突变？」答案是：取消动画时让 modelLayer 的状态与当前 presentationLayer 的状态同步。在手势切入控制板的动画过程后这样做：
 
@@ -86,13 +84,13 @@ objc.io 的两位作者使用了三种方法来实现这个交互动画，手法
 #### Animation to Animation: Additive Animation
 在动画中途点击控制板视图后让视图返回到原来的位置，做法是再次添加一个同样动画属性的动画(使用 Core Animation 时注意使用不同的 key)，但在效果上完全抵消，效果有如下几种：
 
-![AnimationDiff.mov.gif](http://upload-images.jianshu.io/upload_images/37334-aa4460c42472a7df.gif?imageMogr2/auto-orient/strip)
+![AnimationDiff.gif](https://github.com/seedante/iOS-Note/blob/master/Animation/AnimationDiff.gif?raw=true)
 
 使用 UIView Animation 或者 Core Animation 不做特殊设置的话，效果是第一种；使用 UIView Animation API 指定 BeginFromCurrentState 选项的效果是第二种，位置不会突变但速度有突变；我们需要的是第三种效果，使用 Additive 类型的动画时，在控制板打开或者关闭过程的任何时刻点击视图，视图将会向反方向移动，动画不会有位置和速度突变，但 UIView Animation 没有这个选项。
 
 在 objc.io 的这篇文章发布后的半个多月正是 WWDC 2014 大会，在 [Session 236: Building Interruptible and Responsive Interactions](https://developer.apple.com/videos/play/wwdc2014/236/) 里介绍了解决上述三个转换问题的方法，上面的动图都截取自该 session，前两个问题的解决办法就是上面说的那些，也提到了 objc.io 这篇文章里中使用的 UIKit Dynamics 这个技巧，而最为棘手的第三个问题需要实现 Additive 类型的动画，该效果来自 CAAnimation 子类 CAPropertyAnimation 的`additive`属性。
 
-![常用的动画类](http://upload-images.jianshu.io/upload_images/37334-339e508fe4e44dcc.png?imageMogr2/auto-orient/strip%7CimageView2/2/w/1240)
+![常用的动画类](https://github.com/seedante/iOS-Note/blob/master/Animation/CoreAnimationReference.png?raw=true)
 
 `additive`属性自 iOS 2 起就存在，文档解释：
 >If YES, the value specified by the animation will be added to the current render tree value of the property to produce the new render tree value. The addition function is type-dependent, e.g. for affine transforms the two matrices are concatenated. The default is NO.
@@ -205,7 +203,7 @@ objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)中探讨了如�
 
 上面的代码逆转动画的效果如同下面的 BeginFromCurrentState，而我们更需要的是更加自然的 Additive 效果，虽然在这个场景里，0.5s的动画时间无法看出这两种效果的差别：
 
-![ReverseAnimation](http://upload-images.jianshu.io/upload_images/37334-1e811c98be68d4fa.gif?imageMogr2/auto-orient/strip)
+![ReverseAnimation](https://github.com/seedante/iOS-Note/blob/master/Animation/ReverseAnimation.gif?raw=true)
 
 实现 Additive 效果可以通过添加反向的动画来实现，使用 UIView Animation 时也是这样做来逆转动画：
 
@@ -311,13 +309,13 @@ objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)中探讨了如�
 
 UIView Animation Additive 效果的适用范围与限制：
 
-1. 支持的动画属性: center, frame, bounds, transform, layer.transform，基本上只适用于几何属性。
+1. 支持的动画属性: center, frame, bounds, transform, and layer.transform(基本上只适用于几何属性)。
 2. 不支持与以下动画混用: Keyframe Animation, repeating Animation, absolute Animation。
 
 `UIViewPropertyAnimator`的适用范围与改进：
 
-1. 支持的动画属性：frame, center, alpha, and transform
-2. 支持 Feyframe Animation
+1. 支持的动画属性：frame, center, alpha, and transform。
+2. 支持 Keyframe Animation。
 
 参考：
 
