@@ -12,4 +12,4 @@
 
 5.Graphics Performance: [Mastering Offscreen Render](https://github.com/seedante/iOS-Note/wiki/Mastering-Offscreen-Render)
 
-6.[Interactive Animation](https://github.com/seedante/iOS-Note/wiki/Interactive-Animations)
+6.[Interactive Animations](https://github.com/seedante/iOS-Note/wiki/Interactive-Animations)
