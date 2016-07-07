@@ -20,10 +20,11 @@
 * [阶段二：交互式转场](#Chapter3)
     * [实现交互化](#Chapter3.1) 
     * [Transition Coordinator](#Chapter3.2)
-    * [特殊的 Modal 转场交互化](#Chapter3.3)
-    * [封装交互控制器](#Chapter3.4)
-    * [交互转场的限制](#Chapter3.5)
-    * [iOS 10 新特性: 全程交互控制](#Chapter3.6)
+    * [向非交互阶段的平滑过渡](#Chapter3.3)
+    * [特殊的 Modal 转场交互化](#Chapter3.4)
+    * [封装交互控制器](#Chapter3.5)
+    * [交互转场的限制](#Chapter3.6)
+    * [iOS 10 新特性: 全程交互控制](#Chapter3.7)
 
 第三部分：[以下目录无法跳转，请点击该链接查看内容](https://github.com/seedante/iOS-Note/wiki/View-Controller-Transition-PartIII)
 
@@ -71,9 +72,11 @@
         let interactionController = UIPercentDrivenInteractiveTransition()
         ...
         
-        func navigationController(navigationController: UINavigationController, interactionControllerForAnimationController 
-                                   animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? {
-            return interactive ? self.interactionController : nil
+        func navigationController(navigationController: UINavigationController,
+           interactionControllerForAnimationController
+                                   animationController: UIViewControllerAnimatedTransitioning) 
+                                                       -> UIViewControllerInteractiveTransitioning? {
+            return interactive ? interactionController : nil
         }
     }
 
@@ -103,26 +106,26 @@ TabBarController 的实现类似，Modal 转场代理分别为 presentation 和 
     func handleEdgePanGesture(gesture: UIScreenEdgePanGestureRecognizer){
         //根据移动距离计算交互过程的进度。
         let percent = ...
+        let interactionController = self.navigationDelegate?.interactionController
         switch gesture.state{
         case .Began:
             //转场开始前获取代理，一旦转场开始，VC 将脱离控制器栈，此后 self.navigationController 返回的是 nil。
             self.navigationDelegate = self.navigationController?.delegate as? SDENavigationDelegate
             //更新交互状态
             self.navigationDelegate?.interactive = true
-            //1.交互控制器没有 start 之类的方法，当下面这行代码执行后，转场开始；
-            //如果转场代理提供了交互控制器，它将从这时候开始接管转场过程。
+            //1.如果转场代理提供了交互控制器，它将从这时候开始接管转场过程。
             self.navigationController?.popViewControllerAnimated(true)
         case .Changed:
             //2.更新进度：
-            self.navigationDelegate?.interactionController.updateInteractiveTransition(percent)
+            interactionController?.updateInteractiveTransition(percent)
         case .Cancelled, .Ended:
             //3.结束转场：
             if percent > 0.5{
                 //完成转场。
-                self.navigationDelegate?.interactionController.finishInteractiveTransition()
+                interactionController?.finishInteractiveTransition()
             }else{
                 //或者，取消转场。
-                self.navigationDelegate?.interactionController.cancelInteractiveTransition()
+                interactionController?.cancelInteractiveTransition()
             }
             //无论转场的结果如何，恢复为非交互状态。
             self.navigationDelegate?.interactive = false
@@ -183,11 +186,35 @@ UIViewController 可以通过`transitionCoordinator()`获取转场协调器，�
 转场协调器除了上面的两种关键作用外，也在 iOS 8 中的适应性布局中担任重要角色，可以查看[`<UIContentContainer>`](https://developer.apple.com/library/ios/documentation/UIKit/Reference/UIContentContainer_Ref/index.html#//apple_ref/doc/uid/TP40014526)协议中的方法，其中响应尺寸和屏幕旋转事件的方法都包含一个转场协调器对象，视图的这种变化也被系统视为广义上的 transition，参数中的转场协调器也由 UIKit 提供。这个话题有点超出本文的范围，就不深入了，有需要的话可以查看文档和相关 session。
 
 <a name="Chapter3.3"/> 
-<h3 id="Chapter3.3">特殊的 Modal 转场交互化</h3>
+<h3 id="Chapter3.3">向非交互阶段的平滑过渡</h3>
+最近研究交互动画才发现我遗漏了这个部分。假如你在屏幕上用手指移动一个视图，当你放手后，你希望视图应该以你放手的速度继续下去，这样看起来才自然。交互结束后，应该让剩余的转场动画以手指离开的速度继续。
+
+`UIViewControllerInteractiveTransitioning`协议定义了两个属性用于这种情况：
+
+    completionCurve //交互结束后剩余动画的速率曲线
+    completionSpeed //交互结束后动画的开始速率由该参数与原来的速率相乘得到，实际上是个缩放参数
+
+上面处理 pop 转场动画的方法里，应该在手势结束时这样处理：
+
+    case .Cancelled, .Ended:
+        interactionController.completionCurve = .EaseOut
+        let speed = abs(gesture.velocityInView(view).x)
+        //如果进度超过一半，完成这次转场
+        if percent > 0.5{
+            interactionController.completionSpeed = speed / ((1 - percent) * view.frame.width)
+            interactionController.finishInteractiveTransition()
+        }else{//取消这次转场
+            interactionController.completionSpeed = speed / (percent * view.frame.width)
+            interactionController.cancelInteractiveTransition()
+        }
+这里应该使用单位变化速率(即你要的速率/距离)。注意：`completionSpeed`会影响剩余的动画时间，而不是之前设定的转场动画时间剩下的时间；当`completionSpeed`很小时剩余的动画时间可能会被拉伸得很长，所以过滤下较低的速率比较好。如果不设置两个参数，转场动画将以原来的速率曲线在当前进度的速率继续。不过从实际使用效果来看，往往不到0.5s的动画时间，基本上看不出什么效果来。
+
+<a name="Chapter3.4"/> 
+<h3 id="Chapter3.4">特殊的 Modal 转场交互化</h3>
 
 Modal 转场真是麻烦啊。此坑的具体表现是 Custom 模式下交互控制时无法控制 presentingView 上添加的动画。至于原因，首先你得知道是交互控制的机制，本来实现转场也不需要了解这方面的知识，但是有此坑，不得不讲一下，交互控制的关键在于 CALayer 和CAMediaTiming 协议，如果你有兴趣，可以阅读[自定义容器控制器转场](#Chapter5.2)这个章节。这种控制视图动画进度的手段适用于视图及其子视图，这样为转场实现交互化的时候只需要控制 containerView 即可，而从 [Modal 转场的差异](#Chapter2.3.1)可以知道，presentingView 并非 containerView 的子视图，两者是同层次的视图。因此 Modal 转场交互化无法控制 presentingView 上的动画，等等，FullScreen 模式下没有问题呀，细说的话，FullScreen 模式下 presentation 转场与 Custom 模式有着同样的困境，FullScreen 模式在 dismissal 转场下则不存在这个问题，想想为什么。对此，我的猜测是 FullScreen 模式下交互控制针对的是 presentingView 和 containerView 的父系视图或者对两者同时进行了交互控制，从解决手法看后者的可能性大一些。在 Custom 模式下，UIKit 又对 presengtingView 撒手不管了，怎么办？
 
-感谢简书@1269 找到了解决的办法，具体可参考此处[简书评论](http://www.jianshu.com/p/9333c5f983de/comments/1889234#comment-1889234)。以下是解决办法：
+感谢简书用户@1269 找到了解决的办法，具体可参考此处[简书评论](http://www.jianshu.com/p/9333c5f983de/comments/1889234#comment-1889234)。以下是解决办法：
 
 在 iOS 8 以上的系统里，转场时通过提供`UIPresentationController`类并重写以下方法并返回`true`可以解决上述问题：
 
@@ -236,9 +263,8 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器：
         }
     }
 
-
-<a name="Chapter3.4"/> 
-<h3 id="Chapter3.4">封装交互控制器</h3>
+<a name="Chapter3.5"/> 
+<h3 id="Chapter3.5">封装交互控制器</h3>
 
 `UIPercentDrivenInteractiveTransition`类是一个系统提供的交互控制器，在转场代理的相关方法里提供一个该类实例就够了，还有其他需求的话可以实现其子类来完成，那这里的封装是指什么？系统把交互控制器打包好了，但是交互控制器工作还需要其他的配置。程序员向来很懒，能够自动完成的事绝不肯写一行代码，写一行代码就能搞定的事绝不写第二行，所谓少写一行是一行。能不能顺便把交互控制器的配置也打包好省得写代码啊？当然可以。
 
@@ -250,20 +276,20 @@ Modal 转场 Custom 模式下用于交互化的的动画控制器：
 
 一个较好的转场方式需要顾及更多方面的细节，NavigationController 的 NavigationBar 和 TabBarController 的 TabBar 这两者在先天上有着诸多不足需要花费更多的精力去完善，本文就不在这方面深入了，上面提及的几个开源项目都做得比较好，推荐学习。
 
-<a name="Chapter3.5"/> 
-<h3 id="Chapter3.5">交互转场的限制</h3>
+<a name="Chapter3.6"/> 
+<h3 id="Chapter3.6">交互转场的限制</h3>
 
 如果希望转场中的动画能完美地被交互控制，必须满足2个隐性条件：
 
-1. 使用 UIView 动画的 API。你当然也可以使用 Core Animation 来实现动画，甚至，这种动画可以被交互控制，但是当交互中止时，会出现一些意外情况：如果你正确地用 Core Animation 的方式复现了 UIView 动画的效果(不仅仅是动画，还包括动画结束后的处理)，那么手势结束后，动画将直接跳转到最终状态；而更多的一种状况是，你并没有正确地复现 UIView 动画的效果，手势结束后动画会停留在手势中止时的状态，界面失去响应。使用 Core Animation 实现完美的交互控制也是可以的，详见压轴环节的自定义容器控制器转场，只不过你需要处理很多细节问题，而 UIView 动画 API 作为对 Core Animation 的高级封装，替我们省去了不少麻烦的细节，显著降低了交互转场动画的实现成本，所以官方 Session 里提到必须使用 UIView 动画 API。
+1. 使用 UIView 动画的 API。你当然也可以使用 Core Animation 来实现动画，甚至，这种动画可以被交互控制，但是当交互中止时，会出现一些意外情况：如果你正确地用 Core Animation 的方式复现了 UIView 动画的效果(不仅仅是动画，还包括动画结束后的处理)，那么手势结束后，动画将直接跳转到最终状态；而更多的一种状况是，你并没有正确地复现 UIView 动画的效果，手势结束后动画会停留在手势中止时的状态，界面失去响应。使用 Core Animation 实现完美的交互控制也是可以的，详见压轴环节的自定义容器控制器转场，只不过你需要处理很多细节问题，而 UIView 动画 API 作为对 Core Animation 的高级封装，替我们省去了不少麻烦的细节，显著降低了交互转场动画的实现成本，这大概就是官方 Session 里提到必须使用 UIView 动画 API 的原因。
 2. 在动画控制器的`animateTransition:`中提交动画。问题和第1点类似，在`viewWillDisappear:`这样的方法中提交的动画也能被交互控制，但交互停止时，立即跳转到最终状态。
 
-如果你希望制作多阶段动画，在某个动画结束后再执行另外一段动画，可以通过 UIView Block Animation 的 completion 闭包来实现动画链，或者是通过设定动画执行的延迟时间使得不同动画错分开来，但是交互转场不支持这两种形式。UIView 的 keyFrame Animation API 可以帮助你，通过在动画过程的不同时间节点添加关键帧动画就可以实现多阶段动画。我实现过一个这样的多阶段转场动画，Demo 在此：[CollectionViewAlbumTransition](https://github.com/seedante/SDECollectionViewAlbumTransition.git)。
+如果你希望制作多阶段动画，在某个动画结束后再执行另外一段动画，可以通过 UIView Block Animation 的 completion 闭包来实现动画链，或者是通过设定动画执行的延迟时间使得不同动画错分开来，但是交互转场不支持这两种形式。UIView 的 Keyframe Animation API 可以帮助你，通过在动画过程的不同时间节点添加关键帧动画就可以实现多阶段动画。我实现过一个这样的多阶段转场动画，Demo 在此：[CollectionViewAlbumTransition](https://github.com/seedante/SDECollectionViewAlbumTransition.git)。
 
-<a name="Chapter3.6"/> 
-<h3 id="Chapter3.6">iOS 10 新特性：全程交互控制</h3>
+<a name="Chapter3.7"/> 
+<h3 id="Chapter3.7">iOS 10 新特性：全程交互控制</h3>
 
-在转场动画里，非交互转场与交互转场之间有着明显的界限：如果以交互转场开始，尽管在交互结束后会切换到非交互状态，但之后无法再次切换到交互状态，只能等待其结束；如果以非交互转场开始，在转场动画结束前是无法切换到交互控制状态的，只能等待其结束。上月的[WWDC 2016 Session 216: Advances in UIKit Animations and Transitions](https://developer.apple.com/videos/play/wwdc2016/216/) 介绍了 iOS 10 全新的动画 API，并将其引入了转场协议中，这使得非交互转场与交互转场之间的界限不再泾渭分明。
+在转场动画里，非交互转场与交互转场之间有着明显的界限：如果以交互转场开始，尽管在交互结束后会切换到动画过程，但之后无法再次切换到交互过程，只能等待其结束；如果以非交互转场开始，在动画结束前是无法切换到交互过程的，只能等待其结束。上月的[WWDC 2016 Session 216: Advances in UIKit Animations and Transitions](https://developer.apple.com/videos/play/wwdc2016/216/) 介绍了 iOS 10 全新的动画 API，并将其引入了转场协议中，这使得非交互转场与交互转场之间的界限不再泾渭分明。
 
 让转场动画在非交互状态与交互状态之间自由切换很困难，[UIViewPropertyAnimator](https://developer.apple.com/reference/uikit/uiviewpropertyanimator) 类实现了需要的所有基础功能，使得难度降低了许多。在 session 的现场演示中，工程师大致展示了如何使用该类从头打造可全程在非交互与交互状态间自由切换的转场动画。实际上转场协议由于为了实现高度定制化，定义的方法是比较冗余的，iOS 10 对此基础上引入的新 API 使得略显臃肿的转场协议更加复杂，虽然在演示中添加的代码只有百来行，另一方面演示的转场动画本身也相对复杂，使得这一切看上去很非常复杂。转场协议引入的新 API 很繁琐，我就不贴出来了，在该 session 和[转场协议文档](https://developer.apple.com/reference/uikit/uiviewcontrolleranimatedtransitioning)可以看到相关的变化。
 
@@ -321,7 +347,7 @@ Session 216 中工程师为了展示转场协议的新增部分，特意实现�
         default:break
         }
     }
-在转场动画前的任何时刻滑动视图来控制转场过程：
+在转场动画结束前的任何时刻滑动视图来控制转场过程：
 
     func handlePan(gesture: UIPanGestureRecognizer){
         let animator = navigationDelegate.transitionAnimator
@@ -350,9 +376,9 @@ Session 216 中工程师为了展示转场协议的新增部分，特意实现�
         default: break
         }
     }
-从上面的代码来看，使用`UIViewPropertyAnimator`控制转场进度和原来的`UIPercentDrivenInteractiveTransition`很相似，稍微封装下就和后者没什么区别了。转场协议中与交互有关的协议基本上都添加了与此次特性相关的 API，特别是转场协议的枢纽 [UIViewControllerContextTransitioning](https://developer.apple.com/reference/uikit/uiviewcontrollercontexttransitioning)，在系统支持的转场里，遵守该协议的对象由系统提供，封装了绝大部分细节，所以实现交互转场非常地容易。我觉得`UIViewPropertyAnimator`与系统提供的遵守`UIViewControllerContextTransitioning`协议的对象的实现应该是同源的，在 iOS 7 公开自定义转场接口的时候就公开`UIViewPropertyAnimator`，不至于转场协议如今这么地臃肿和冗余。当然，开发者说了不算。
+从上面的代码来看，使用`UIViewPropertyAnimator`控制转场进度和原来的`UIPercentDrivenInteractiveTransition`很相似，稍微封装下就和后者没什么区别了。转场协议中与交互有关的协议基本上都添加了与此次特性相关的 API，特别是转场协议的枢纽 [UIViewControllerContextTransitioning](https://developer.apple.com/reference/uikit/uiviewcontrollercontexttransitioning)，在系统支持的转场里，遵守该协议的对象由系统提供，封装了绝大部分细节，所以实现交互转场非常得容易。我觉得`UIViewPropertyAnimator`与系统提供的遵守`UIViewControllerContextTransitioning`协议的对象的实现应该是同源的，在 iOS 7 公开自定义转场接口的时候就应该公开`UIViewPropertyAnimator`，不至于转场协议如今这么地臃肿和冗余。当然，开发者说了不算。
 
-之前我费了老大劲才实现[自定义容器控制器的交互转场](https://github.com/seedante/iOS-Note/wiki/Custom-Container-View-Controller-Transition)，但实现在非交互与交互状态之间自由切换，目前还没有稳妥的解决办法。Core Animation 里构建交互动画的 API 虽然有文档解释，其运作机制基本上和一个黑盒没有区别，目前还没找到实现将动画自由改变方向的相关属性，也许没有公开也说不定，这种情况下，不得不依赖`CADisplayLink`。而且利用这些黑盒接口实现的交互动画出了 Bug 也只能瞎摸索，这时候借助 Facebook Pop 这类大厂的第三方动画库可能会更好一点。不过，有了`UIViewPropertyAnimator`后，这些困难不再是困扰，实现自定义容器控制器的全程交互控制将简单的多，有空的话(基本不用指望)实现下。
+之前我费了老大劲才实现[自定义容器控制器的交互转场](https://github.com/seedante/iOS-Note/wiki/Custom-Container-View-Controller-Transition)，但实现在非交互与交互状态之间自由切换，目前还没有稳妥的解决办法。Core Animation 里构建交互动画的 API 虽然有文档解释，其运作机制基本上和一个黑盒没有区别，目前还没找到实现将动画自由改变方向的相关属性，也许没有公开也说不定，这种情况下，不得不依赖`CADisplayLink`。而且利用这些黑盒接口实现的交互动画出了 Bug 也只能瞎摸索，这时候借助 Facebook Pop 这类大厂的第三方动画库可能会更好一点。不过，有了`UIViewPropertyAnimator`后，这些困难不再是困扰，实现自定义容器控制器的全程交互控制将简单得多，有空的话(基本不用指望)实现下。
 
 Demo 地址：[iOS10PushPop](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/iOS10PushPop)。
 
@@ -368,7 +394,7 @@ Demo 地址：[iOS10PushPop](https://github.com/seedante/iOS-ViewController-Tran
 
 ![二维码](http://blog.devtang.com/images/weixin-qr.jpg)
 
-关于 ViewController Transition 这个主题，我其实不愿意使用转场这个翻译，不过使用字面翻译控制器转换也不方便，而且由于 objccn.io 的影响，大家都在用这个翻译，为了统一我还是使用了这个翻译，还有 context，每次遇到这个词，大家都是翻译成上下文，我个人不喜欢这个翻译。老实说，我觉得大家交流技术时对于专业词汇还是尽量用英文表达，不容易出错。另外关于这个话题的延伸阅读，我还是推荐前言里提到的官方文档：[View Controller Programming Guide for iOS](https://developer.apple.com/library/ios/featuredarticles/ViewControllerPGforiPhoneOS/index.html#//apple_ref/doc/uid/TP40007457-CH2-SW1)。
+关于 View Controller Transition 这个主题，我其实不愿意使用转场这个翻译，不过使用字面翻译控制器转换也不方便，而且由于 objccn.io 的影响，大家都在用这个翻译，为了统一我还是使用了这个翻译，还有 context，每次遇到这个词，大家都是翻译成上下文，我个人不喜欢这个翻译。老实说，我觉得大家交流技术时对于专业词汇还是尽量用英文表达，不容易出错。另外关于这个话题的延伸阅读，我还是推荐前言里提到的官方文档：[View Controller Programming Guide for iOS](https://developer.apple.com/library/ios/featuredarticles/ViewControllerPGforiPhoneOS/index.html#//apple_ref/doc/uid/TP40007457-CH2-SW1)。
 
 如心血来潮，请随意赞赏^_^。但是要在支付宝里加我好友，这让我很困扰，支付宝好友还是算了。希望你是出于文章写得好或者帮到你的原因给我打赏，而非其他，因为打赏要加我好友还是算了。有问题，在[我的简书的本文章页面](http://www.jianshu.com/p/9333c5f983de)下留言就好，这是最有效的交流方式。
 
