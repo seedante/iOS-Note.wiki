@@ -303,7 +303,11 @@ Session 216 中工程师为了展示转场协议的新增部分，特意实现�
     class SDENavigationDelegate: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
        
         // MARK: UINavigationControllerDelegate
-        func navigationController(_ navigationController: UINavigationController, animationControllerFor operation: UINavigationControllerOperation, from fromVC: UIViewController, to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+        func navigationController(_ navigationController: UINavigationController, 
+                        animationControllerFor operation: UINavigationControllerOperation, 
+                                             from fromVC: UIViewController, 
+                                                 to toVC: UIViewController) 
+                                                         -> UIViewControllerAnimatedTransitioning? {
             self.operation = operation
             return self
         }
@@ -330,7 +334,7 @@ Session 216 中工程师为了展示转场协议的新增部分，特意实现�
         }
      }
      
- 在转场动画结束前的任何时刻点击视图逆转动画：
+ 在转场动画结束前的任何时刻点击视图让动画反向：
      
     func handleTap(gesture: UITapGestureRecognizer){
         let animator = navigationDelegate.transitionAnimator //获取转场代理中的 animator
@@ -376,11 +380,10 @@ Session 216 中工程师为了展示转场协议的新增部分，特意实现�
         default: break
         }
     }
-从上面的代码来看，使用`UIViewPropertyAnimator`控制转场进度和原来的`UIPercentDrivenInteractiveTransition`很相似，稍微封装下就和后者没什么区别了。转场协议中与交互有关的协议基本上都添加了与此次特性相关的 API，特别是转场协议的枢纽 [UIViewControllerContextTransitioning](https://developer.apple.com/reference/uikit/uiviewcontrollercontexttransitioning)，在系统支持的转场里，遵守该协议的对象由系统提供，封装了绝大部分细节，所以实现交互转场非常得容易。我觉得`UIViewPropertyAnimator`与系统提供的遵守`UIViewControllerContextTransitioning`协议的对象的实现应该是同源的，在 iOS 7 公开自定义转场接口的时候就应该公开`UIViewPropertyAnimator`，不至于转场协议如今这么地臃肿和冗余。当然，开发者说了不算。
+Demo 地址：[iOS10PushPop](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/iOS10PushPop)。    
+    
+转场协议的枢纽 [UIViewControllerContextTransitioning](https://developer.apple.com/reference/uikit/uiviewcontrollercontexttransitioning) 定义了实现交互控制的核心方法，在系统支持的转场里，遵守该协议的对象由系统提供，所以实现交互转场非常得容易。在 iOS 10 里这个协议添加了`pauseInteractiveTransition()`，这个方法是在非交互与交互状态之间自由切换时缺失的一环。我在[自定义容器控制器转场](https://github.com/seedante/iOS-Note/wiki/Custom-Container-View-Controller-Transition)中实现了交互控制，但要在非交互与交互状态之间自由切换，目前还没有稳妥的解决办法：Core Animation 里构建交互动画的 API 虽然有文档解释，其运作机制基本上和一个黑盒没有区别，目前还没找到实现将动画自由改变方向的相关属性，也许没有公开也说不定，这种情况下，不得不依赖`CADisplayLink`。而且利用这些黑盒接口实现的交互动画出了 Bug 也只能瞎摸索，这时候借助 Facebook Pop 这类大厂的第三方动画库可能会更好一点。有了`UIViewPropertyAnimator`后，这些困难不再是困扰，实现自定义容器控制器的全程交互控制将简单得多，有空的话(基本不用指望)实现下。
 
-之前我费了老大劲才实现[自定义容器控制器的交互转场](https://github.com/seedante/iOS-Note/wiki/Custom-Container-View-Controller-Transition)，但实现在非交互与交互状态之间自由切换，目前还没有稳妥的解决办法。Core Animation 里构建交互动画的 API 虽然有文档解释，其运作机制基本上和一个黑盒没有区别，目前还没找到实现将动画自由改变方向的相关属性，也许没有公开也说不定，这种情况下，不得不依赖`CADisplayLink`。而且利用这些黑盒接口实现的交互动画出了 Bug 也只能瞎摸索，这时候借助 Facebook Pop 这类大厂的第三方动画库可能会更好一点。不过，有了`UIViewPropertyAnimator`后，这些困难不再是困扰，实现自定义容器控制器的全程交互控制将简单得多，有空的话(基本不用指望)实现下。
-
-Demo 地址：[iOS10PushPop](https://github.com/seedante/iOS-ViewController-Transition-Demo/tree/master/iOS10PushPop)。
 
 本文第一部分：[转场机制、非交互转场](https://github.com/seedante/iOS-Note/wiki/ViewController-Transition)
 
