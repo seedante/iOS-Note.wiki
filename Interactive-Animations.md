@@ -201,7 +201,7 @@ objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)中探讨了如�
     default:break
     }
 
-上面的代码逆转动画的效果如同下面的 BeginFromCurrentState，而我们更需要的是更加自然的 Additive 效果，虽然在这个场景里，0.5s的动画时间无法看出这两种效果的差别：
+上面的代码逆转动画的效果如同下面的 BeginFromCurrentState，而我们更需要的是更加自然的 Additive 效果，虽然在这个场景里，0.5s不到的动画时间无法看出这两种效果的差别：
 
 ![ReverseAnimation](https://github.com/seedante/iOS-Note/blob/master/Animation/ReverseAnimation.gif?raw=true)
 
@@ -214,7 +214,7 @@ objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)中探讨了如�
 
 为何不选择这种方法？不能仅仅为了展示`UIViewPropertyAnimator`不同于 UIView Animation 的特性而让效果打折，事实上，这是无奈之举：不知是否是 Bug，当 Spring Timing 的初始速度不为(0, 0)时，这种方式无法实现 Additive 效果，而是中止动画直接跳跃到最终位置，其他类型的 Timing 则没有这个问题，然而这个场景里的位移动画必须是带初始速度的 Spring 动画；不过即使此处不要求初始速度>0，通过添加反向动画实现 Additive 效果的做法也会有瑕疵，同样不知是否 Bug：最初添加的动画的运行时间截止时，如果依然添加动画，动画会直接跳跃到最终位置。
 
-其实`UIViewPropertyAnimator`使用初始速度不为(0, 0)的 Spring Timing 也可以实现 Additive 效果，关键在于`isInterruptible`属性，默认为 true。禁用这个属性后，`UIViewPropertyAnimator`完全与 UIView Animation 无异，上段里提到的问题都不存在；然而，禁用这个属性后，`UIViewAnimating`协议里定义的与交互动画有关的方法和属性都不能使用：包括上面使用的暂停和逆转动画的功能，以及接下来会用到的停止动画的功能，禁用后使用这些方法和属性会触发异常。将`UIViewPropertyAnimator`当作 UIView Animation 使用的话，去看[上篇](待填)就好了，我在文末给出的 Demo 里示范了这种用法。
+其实`UIViewPropertyAnimator`使用初始速度不为(0, 0)的 Spring Timing 也可以实现 Additive 效果，关键在于`isInterruptible`属性，默认为 true。禁用这个属性后，`UIViewPropertyAnimator`完全与 UIView Animation 无异，上段里提到的问题都不存在；然而，禁用这个属性后，`UIViewAnimating`协议里定义的与交互动画有关的方法和属性都不能使用：包括上面使用的暂停和逆转动画的功能，以及接下来会用到的停止动画的功能，禁用后使用这些方法和属性会触发异常。将`UIViewPropertyAnimator`当作 UIView Animation 使用的话，去看前半部分就好了，我在文末给出的 Demo 里展示了这种用法。
 
 综合来讲，`UIViewPropertyAnimator`逆转转动画的效果比不上 UIView Animation ，现在暂且带着效果打折的遗憾继续使用`UIViewPropertyAnimator`来实现滑动交互。
 
@@ -284,7 +284,7 @@ objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)中探讨了如�
     }
 使用`pauseAnimation()`能够解决这个漏洞的原因在于：在手势的起始阶段为控制板视图提供从底部位置到顶部位置的完整动画，逆转后始终能够回到正确的位置；而使用`stopAnimation:`时不能提供完整路径的动画。
 
-如果不在手势的起始阶段就添加动画，而是在手势的结束阶段才添加动画，`pauseAnimation()`也会出现上述漏洞；另一方面，使用`stopAnimation:`无法在手势的变化阶段控制动画的进度，只能修改视图本身。从这两点考虑，实现转场动画以及在非交互与交互状态之间自由切换应该选择`pauseAnimation()`这条路线。
+如果不在手势的起始阶段就添加动画，而是在手势的结束阶段才添加动画，`pauseAnimation()`也会出现上述漏洞；另一方面，使用`stopAnimation:`无法在手势的变化阶段控制动画的进度，只能修改视图本身。从这两点考虑，实现转场动画以及在非交互与交互状态之间自由切换应该选择`pauseAnimation()`这条路线。而`stopAnimation:`适合实现 UIScrollView 滑动动画，这类交互动画的目标值会不断变化，必须在中断后添加新的动画。
 
 `continueAnimation(withTimingParameters:durationFactor:)`是`UIViewImplicitlyAnimating`协议定义的方法，这是保证交互动画流畅的关键，如同使用 UIView Animation 实现交互动画时 Spring Animation 的作用一样。这个方法将动画的起始位置重置为当前位置，然后继续执行，在这里可以动态修改剩余这段动画运行时的 Timing 和 Duration。`withTimingParameters = nil`时，以原来的 Timing 运行，这里以`springTiming`继续剩下的动画；动画的剩余运行时间为`durationFactor * duration`，`durationFactor = 0`时，运行时间依然为原来的`duration`。因此，
 
@@ -316,6 +316,17 @@ UIView Animation Additive 效果的适用范围与限制：
 
 1. 支持的动画属性：frame, center, alpha, and transform。
 2. 支持 Keyframe Animation。
+
+`UIViewPropertyAnimator`的(疑似) Bug 总结:
+
+1. 现有遵守`UITimingCurveProvider`协议的两个类在 Additive 效果都有缺陷：使用`UISpringTimingParameters`时初始速度必须为(0, 0)；使用`UICubicTimingParameters`则无法无限制地添加动画，当原来设定的动画时间截止时，添加的动画就会直接跳转到最终位置。
+2. `continueAnimation(withTimingParameters:durationFactor:)`的诡异设计：`withTimingParameters`只是临时修改时间函数，而`durationFactor`在不为0时则会修改原来的动画时间。
+
+我在推特上向这次 Session 的主讲人提问了上面两个问题，不过一直没有得到回应。
+
+`UIViewPropertyAnimator`的确凿 Bug:
+
+1. 对 transform 的支持，虽然文档表示支持，但是在使用它来实现转场动画时，不能正常完成动画。
 
 参考：
 
