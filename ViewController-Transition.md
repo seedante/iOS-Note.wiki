@@ -131,7 +131,7 @@ UINavigationController 重写了`showViewController:sender:`而执行 push 操�
 当非容器类 VC 内嵌在这两种容器 VC 里时，会通过最近的容器 VC 来执行：
 
 |    | VC in NavigationController | VC in TabBarController |  
-| ---|---|---|---|
+| ---|---|---|
 |showViewController:sender:      |Push(by NavigationController)|Presentation(by TabBarController)|
 |showDetailViewController:sender:|Presentation(by NavigationController)|Presentation(by TabBarController)|
 
@@ -321,7 +321,7 @@ Slide 动画控制器的核心代码：
 
 容器类 VC 的转场里 fromView 和 toView 是 containerView 的子层次的视图，而 Modal 转场里 presentingView 与 containerView 是同层次的视图，只有 presentedView 是 containerView 的子层次视图。
 
-这种视图结构上的差异与 Modal 转场的另外一个不同点是相契合的：转场结束后 fromView 可能依然可见，比如 UIModalPresentationPageSheet 模式的 Modal 转场就是这样。Modal 转场有多种模式，由其`modalPresentationStyle`属性决定，有两种模式可以进行自定义。UIModalPresentationFullScreen 模式(以下简称 FullScreen 模式，该属性的默认值)和 UIModalPresentationCustom 模式(以下简称 Custom 模式)。容器 VC 的转场结束后 fromView 会被主动移出视图结构，这是可预见的结果，我们也可以在转场结束前手动移除；而 Modal 转场中，presentation 结束后 presentingView(fromView) 并未主动被从视图结构中移除。准确来说，在我们可自定义的两种模式里，Custom 模式下 Modal 转场结束时 fromView 并未从视图结构中移除；FullScreen 模式下 Modal 转场结束后 fromView 依然主动被从视图结构中移除了。这种差异导致在处理 dismissal 转场的时候很容易出现问题，没有意识到这个不同点的话出错时就会毫无头绪。
+这种视图结构上的差异与 Modal 转场的另外一个不同点是相契合的：转场结束后 fromView 可能依然可见，比如 UIModalPresentationPageSheet 模式的 Modal 转场就是这样。Modal 转场有多种模式，由其`modalPresentationStyle`属性决定，有两种模式可以进行自定义： UIModalPresentationFullScreen 模式(以下简称 FullScreen 模式，该属性的默认值)和 UIModalPresentationCustom 模式(以下简称 Custom 模式)。容器 VC 的转场结束后 fromView 会被主动移出视图结构，这是可预见的结果，我们也可以在转场结束前手动移除；而 Modal 转场中，presentation 结束后 presentingView(fromView) 并未主动被从视图结构中移除。准确来说，在我们可自定义的两种模式里，Custom 模式下 Modal 转场结束时 fromView 并未从视图结构中移除；FullScreen 模式下 Modal 转场结束后 fromView 依然主动被从视图结构中移除了。这种差异导致在处理 dismissal 转场的时候很容易出现问题，没有意识到这个不同点的话出错时就会毫无头绪。
 
 来看看 dismissal 转场时的场景：
 
