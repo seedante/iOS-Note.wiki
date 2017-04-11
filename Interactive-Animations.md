@@ -1,6 +1,7 @@
 不久前结束的 [WWDC 2016 Session 216: Advances in UIKit Animations and Transitions](https://developer.apple.com/videos/play/wwdc2016/216/) 介绍了 iOS 10 中引入的的新动画 API，让动画与交互无缝连接，这是「开发者的大事、大快所有人心的大好事」。两年前 objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)一文在探讨了这个话题，在观看这个 session 前我回顾了这篇文章和相关的 session，本文来探讨下来 iOS 上交互动画的解决方案。
 
-###交互动画类型
+### 交互动画类型
+
 其实交互式动画在 iOS 系统里可以说是司空见惯的。在可交互动画的执行过程中交互手段(一切控制当前动画的手段，主要是手势)会随时切入动画过程，根据交互结束后是否更改了动画流程可以将交互动画分为两种：一种会更改动画流程，比如 UIScrollView 的滑动动画，如今看来很普通，在 iPhone 问世之初这个效果可是征服人们的一大利器，「乔布斯在第一次展示 iPhone 时，他特别指出当他给别人看了这个滑动例子，别人说的一句话: 当这个界面滑动的时候我就已经被征服了。」(出自「交互式动画」一文)，在这个滑动动画里每次手指在界面上滑动时，前一个滑动动画被中止，当手指离开屏幕后，添加一个新的滑动动画；另一种仅仅控制动画进度而不修改动画，典型代表是交互转场动画，除了带来便利的操作，惊艳的转场动画也是个有力的视觉征服利器。
 
 这两种交互动画的实现手法是完全不一样的。后一种涉及暂停、恢复和逆转动画，在系统支持的交互转场里，只需要提供一个`UIPercentDrivenInteractiveTransition`实例并在交互过程中使用`updateInteractiveTransition:`来更新进度即可，完全不用我们操心其他事情，实现非常简单。如何在普通的动画上实现这种控制呢？可以参考三个月前我在唐巧前辈维护的微信公众号「iOSDevTips」上发表的[「iOS 视图控制器转场详解」](https://github.com/seedante/iOS-Note/wiki/ViewController-Transition)中的[「自定义容器控制器转场」](https://github.com/seedante/iOS-Note/wiki/Custom-Container-View-Controller-Transition#动画控制和-camediatiming-协议)章节：暂停和恢复动画采用官方提供的方法：[How to pause the animation of a layer tree?](https://developer.apple.com/library/ios/qa/qa1673/_index.html)；手动控制动画进度则需要在暂停动画的基础上更新 CAMediaTiming 协议(CALayer 遵守该协议)中的`timeOffset`属性；而在交互结束后逆转动画则需要`CADisplayLink`的帮助。iOS 10 引入的新 API 对这些操作进行了封装，实现会简单得多，同时兼容了前一种交互动画的实现方法，打破了两种交互动画的界限。
@@ -23,7 +24,7 @@ objc.io 的两位作者使用了三种方法来实现这个交互动画，手法
 
 这三种方法都没有使用 UIView Animation 和 Core Animation(前者是后者的封装)，这样就无法将普通的动画也变得交互起来，接下来讨论下如何使用这两种动画 API 来实现上面的效果。
 
-###动画与交互的转换
+### 动画与交互的转换
 
 #### Animation to Gesture
 添加到 CALayer 上的动画在结束前如果被取消会造成视觉突变，比如在一个右移的动画结束前取消该动画就会造成如下所示的跳跃，从中途直接跳到了终点：
@@ -137,7 +138,7 @@ iOS 8 中 UIView Animation 默认实现了 Additive 效果，所以从 iOS 8 开
     default: break
     }
 
-###iOS 10 新 API 的改进
+### iOS 10 新 API 的改进
 
 ![交互动画 API](https://github.com/seedante/iOS-Note/blob/master/Animation/iOS10AnimationNewAPIReference.png?raw=true)
 
@@ -305,7 +306,7 @@ objc.io 在[「交互式动画」](http://objccn.io/issue-12-6/)中探讨了如�
 
 完整代码可在 [ControlPanelAnimation](https://github.com/seedante/ControlPanelAnimation) 查看。
 
-###细节补充
+### 细节补充
 
 UIView Animation Additive 效果的适用范围与限制：
 
